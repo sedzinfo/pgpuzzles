@@ -1,9 +1,17 @@
 """Tests of the game rules. Run them with `python -m unittest` in this folder."""
 
+import functools
 import random
+import statistics
 import unittest
+from types import SimpleNamespace
 
-from arrowuntangle import LIVES, Arrow, Game, generate_arrows, get_level_settings, get_path_points, mix_color
+from arrowuntangle import (
+    HARDEST_LEVEL, LIVES, STEP, TOLERANCE, Arrow, Game, compute_difficulty, compute_effort, count_turns,
+    generate_arrows, get_level_settings, get_path_points, mix_color,
+)
+
+SEEDS = range(5)
 
 
 def make_game(size, arrows):
@@ -15,6 +23,40 @@ def make_game(size, arrows):
     game.occupied = {cell: index for index, arrow in game.arrows.items() for cell in arrow.cells}
     game.lives = LIVES
     return game
+
+
+@functools.lru_cache(maxsize=None)
+def get_level(level, seed=0):
+    """Returns the board size and the arrows of a level, which is made only once for all tests."""
+    game = Game(level=level, seed=seed)
+    return game.size, list(game.arrows.values())
+
+
+def measure_levels(levels):
+    """Plays levels and returns what a player meets in them, on average.
+
+    free: the arrows that can leave before a move; distance: the empty cells between a blocked
+    head and what blocks it; beside: the arrows right beside a clear way out; turns: of an arrow.
+    """
+    free, distance, beside, turns = [], [], [], []
+    for level in levels:
+        for seed in SEEDS:
+            size, arrows = get_level(level, seed)
+            turns += [count_turns(arrow.cells) for arrow in arrows]
+            game = make_game(size, [arrow.cells for arrow in arrows])
+            while not game.won:
+                indexes = game.free_arrows()
+                free.append(len(indexes))
+                distance += [game.blocker(index)[0] for index in game.arrows if index not in indexes]
+                for index in indexes:
+                    arrow = game.arrows[index]
+                    effort, _ = compute_effort(arrow, game.occupied, size)
+                    beside.append(effort - 1 - count_turns(arrow.cells) - len(game.ray(index)))
+                game.tap(indexes[0])
+    return SimpleNamespace(
+        free=statistics.mean(free), distance=statistics.mean(distance),
+        beside=statistics.mean(beside), turns=statistics.mean(turns),
+    )
 
 
 class TestGame(unittest.TestCase):
@@ -52,9 +94,10 @@ class TestGame(unittest.TestCase):
         self.assertIsNone(game.tap(1))
 
     def test_every_level_can_be_solved(self):
-        for level in range(1, 16):
-            for seed in range(5):
-                game = Game(level=level, seed=seed)
+        for level in range(1, HARDEST_LEVEL + 3):
+            for seed in SEEDS:
+                size, arrows = get_level(level, seed)
+                game = make_game(size, [arrow.cells for arrow in arrows])
                 self.assertGreater(game.total, 0)
                 while not game.won:
                     free = game.free_arrows()
@@ -63,21 +106,23 @@ class TestGame(unittest.TestCase):
                 self.assertEqual(game.lives, LIVES)
 
     def test_arrows_fill_the_board_without_overlapping(self):
-        size, max_length = get_level_settings(8)
-        arrows = generate_arrows(size, max_length, random.Random(1))
-        cells = [cell for arrow in arrows for cell in arrow.cells]
-        self.assertEqual(len(cells), len(set(cells)))
-        self.assertGreater(len(cells), 0.8 * size * size)
-        for arrow in arrows:
-            self.assertGreaterEqual(len(arrow.cells), 2)
-            self.assertLessEqual(len(arrow.cells), max_length)
-            for (x0, y0), (x1, y1) in zip(arrow.cells, arrow.cells[1:]):
-                self.assertEqual(abs(x1 - x0) + abs(y1 - y0), 1)
+        size, _ = get_level_settings(8)
+        for tightness in (0, 0.5, 1):
+            arrows = generate_arrows(size, tightness, random.Random(1))
+            cells = [cell for arrow in arrows for cell in arrow.cells]
+            self.assertEqual(len(cells), len(set(cells)))
+            self.assertGreater(len(cells), 0.6 * size * size)
+            self.assertTrue(all(0 <= x < size and 0 <= y < size for x, y in cells))
+            for arrow in arrows:
+                self.assertGreaterEqual(len(arrow.cells), 3)
+                self.assertLessEqual(len(arrow.cells), size)
+                for (x0, y0), (x1, y1) in zip(arrow.cells, arrow.cells[1:]):
+                    self.assertEqual(abs(x1 - x0) + abs(y1 - y0), 1)
 
     def test_same_level_gives_the_same_arrows(self):
         first = [arrow.cells for arrow in Game(level=4).arrows.values()]
         game = Game(level=4)
-        game.tap(next(iter(game.arrows)))
+        game.tap(game.free_arrows()[0])
         game.start()
         self.assertEqual([arrow.cells for arrow in game.arrows.values()], first)
 
@@ -90,6 +135,56 @@ class TestGame(unittest.TestCase):
         game.next_level()
         self.assertEqual(game.level, 2)
         self.assertEqual(game.size, get_level_settings(2)[0])
+
+
+class TestDifficulty(unittest.TestCase):
+    def test_effort_counts_the_way_the_arrows_beside_it_and_the_turns(self):
+        arrow = Arrow([(0, 0), (1, 0)])
+        own = set(arrow.cells)
+        # 1 for the head and 2 for the cells up to the edge.
+        self.assertEqual(compute_effort(arrow, own, 4), (3, True))
+        # An arrow right beside these two cells adds 2.
+        self.assertEqual(compute_effort(arrow, own | {(2, 1), (3, 1)}, 4), (5, True))
+        # An arrow on the second cell stops it there.
+        self.assertEqual(compute_effort(arrow, own | {(3, 0)}, 4), (2, False))
+        # A turn adds 1.
+        bent = Arrow([(0, 1), (0, 0), (1, 0)])
+        self.assertEqual(compute_effort(bent, set(bent.cells), 4), (4, True))
+
+    def test_difficulty_is_the_effort_before_a_move(self):
+        # The first arrow is blocked by the second (1), which can leave (4). Then the first can (4).
+        arrows = [Arrow([(0, 0), (1, 0)]), Arrow([(2, 0), (2, 1)])]
+        self.assertEqual(compute_difficulty(arrows, 5), (1 + 4 + 4) / 2)
+
+    def test_each_level_is_harder_than_the_one_before(self):
+        for seed in SEEDS:
+            before = 0
+            for level in range(1, HARDEST_LEVEL + 1):
+                size, arrows = get_level(level, seed)
+                difficulty = compute_difficulty(arrows, size)
+                self.assertGreater(difficulty, before, f"level {level}, seed {seed}")
+                before = difficulty
+
+    def test_later_levels_stay_as_hard_as_the_hardest(self):
+        for level in range(HARDEST_LEVEL, HARDEST_LEVEL + 3):
+            size, arrows = get_level(level)
+            difficulty = compute_difficulty(arrows, size)
+            self.assertAlmostEqual(difficulty, STEP * HARDEST_LEVEL, delta=TOLERANCE)
+
+    def test_hard_levels_are_harder_in_every_way(self):
+        # All of these have the largest board, so that only the arrows differ.
+        easy, hard = measure_levels(range(10, 13)), measure_levels(range(18, 21))
+        self.assertLess(hard.free, easy.free)
+        self.assertGreater(hard.distance, easy.distance)
+        self.assertGreater(hard.beside, easy.beside)
+        self.assertGreater(hard.turns, easy.turns)
+
+    def test_heads_on_a_tight_board_have_room_in_front(self):
+        arrows = generate_arrows(14, 1, random.Random(1))
+        game = make_game(14, [arrow.cells for arrow in arrows])
+        for index in game.arrows:
+            self.assertGreaterEqual(len(game.ray(index)), 2)
+            self.assertNotIn(game.ray(index)[0], game.occupied)
 
 
 class TestHelpers(unittest.TestCase):

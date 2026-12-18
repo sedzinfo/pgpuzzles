@@ -8,6 +8,7 @@ With `--smoke-test` it plays by itself for a few seconds and closes, as the buil
 """
 
 import ctypes
+import functools
 import math
 import random
 import sys
@@ -19,6 +20,15 @@ from types import SimpleNamespace
 DIRECTIONS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 LIVES = 3
 SMALLEST, LARGEST = 5, 14
+
+# Each level aims for a difficulty, as compute_difficulty() measures it: STEP more than the level
+# before, up to level HARDEST_LEVEL. Later levels stay as hard, because the largest board hardly
+# gets any harder. A board is close enough when it is within TOLERANCE of the aim. That is less
+# than half a step, so each level is harder than the one before. MOST_BOARDS ends the search.
+STEP = 4
+HARDEST_LEVEL = 20
+TOLERANCE = 1.5
+MOST_BOARDS = 100
 
 # The layout in pixels at 100% size. The window scales it to suit the screen.
 BOARD = 600
@@ -154,12 +164,31 @@ def set_title_bar(root, dark):
 
 
 def get_level_settings(level):
-    """Returns the board size and the longest arrow of a level."""
+    """Returns the board size of a level and the difficulty it aims for."""
     size = min(SMALLEST + level - 1, LARGEST)
-    max_length = min(level + 2, 2 * size)
-    return size, max_length
+    target = STEP * min(level, HARDEST_LEVEL)
+    return size, target
 
 
+def get_board_settings(size, tightness):
+    """Returns how to fill a board: a tightness of 0 gives an easy board and 1 gives a hard one."""
+    return SimpleNamespace(
+        size=size,
+        min_length=3,
+        max_length=round(0.75 * size),
+        # How many arrows may be free at the same time: from two for each row down to one.
+        max_free=round((2 * size) ** (1 - tightness)),
+        # How many cells in front of a head stay empty, whether an arrow or the edge comes after them.
+        # Nothing right at the head then shows if the arrow can leave: you have to follow its way.
+        lane=round(2 * tightness),
+        # How often an arrow goes straight on instead of turning.
+        straight=0.6 - 0.3 * tightness,
+        # How many arrows are tried for each one that is placed.
+        tries=round(10 + 50 * tightness),
+    )
+
+
+@functools.lru_cache(maxsize=None)
 def trace_ray(cell, direction, size):
     """Returns the cells from the one after cell to the edge of the board, in a straight line."""
     (x, y), (dx, dy) = cell, direction
@@ -168,7 +197,7 @@ def trace_ray(cell, direction, size):
     while 0 <= x < size and 0 <= y < size:
         cells.append((x, y))
         x, y = x + dx, y + dy
-    return cells
+    return tuple(cells)
 
 
 class Arrow:
@@ -184,111 +213,183 @@ class Arrow:
         return self.cells[-1]
 
 
-def try_arrow(size, max_length, occupied, empty, rng):
-    """Returns a random arrow on empty cells whose way out is clear, or None if the try fails."""
+def count_turns(cells):
+    """Returns how many times an arrow with these cells turns."""
+    steps = [(x1 - x0, y1 - y0) for (x0, y0), (x1, y1) in zip(cells, cells[1:])]
+    return sum(step != following for step, following in zip(steps, steps[1:]))
+
+
+def compute_effort(arrow, occupied, size):
+    """Returns how much there is to look at to check an arrow, and whether it can leave.
+
+    The eye follows the arrow to its head, and from there its way out, until an arrow stops it or
+    the edge comes. That counts 1 for the head, 1 for each turn of the arrow and 1 for each cell
+    of the way, and 1 more for each arrow right beside such a cell: there the way looks blocked.
+    """
+    dx, dy = arrow.direction
+    effort = 1 + count_turns(arrow.cells)
+    for x, y in trace_ray(arrow.head, arrow.direction, size):
+        if (x, y) in occupied:
+            return effort, False
+        effort += 1 + ((x + dy, y + dx) in occupied) + ((x - dy, y - dx) in occupied)
+    return effort, True
+
+
+def compute_difficulty(arrows, size):
+    """Returns how hard a board is: how much there is to look at before a move, on average.
+
+    Before each move you check the arrows, those that take the least effort first, until you come
+    to one that can leave. A board is harder when few arrows can leave, when what blocks the
+    others is far from their heads, when other arrows lie right beside the ways out, and when the
+    arrows turn a lot.
+    """
+    left = list(arrows)
+    occupied = {cell for arrow in arrows for cell in arrow.cells}
+    total = 0
+    while left:
+        checks = [compute_effort(arrow, occupied, size) for arrow in left]
+        found = min(effort for effort, free in checks if free)
+        total += found + sum(effort for effort, _ in checks if effort < found)
+        gone = left.pop(checks.index((found, True)))
+        occupied.difference_update(gone.cells)
+    return total / len(arrows)
+
+
+def find_closed_cells(arrows, size, lane):
+    """Returns, for each place in the order of arrows, the cells that an arrow there can't use.
+
+    Those are the cells outside the board, the cells of the arrows, the first lane cells in front
+    of each head, and the ways out of the arrows from that place on, because they leave first.
+    """
+    rays = [trace_ray(arrow.head, arrow.direction, size) for arrow in arrows]
+    edge = range(-1, size + 1)
+    closed = {cell for i in edge for cell in ((i, -1), (i, size), (-1, i), (size, i))}
+    closed.update(cell for arrow in arrows for cell in arrow.cells)
+    # The last cell before the edge stays open, or nothing could ever block the arrow.
+    closed.update(cell for ray in rays for cell in ray[:-1][:lane])
+    result = [closed]
+    for ray in reversed(rays):
+        result.append(result[-1].union(ray))
+    return result[::-1]
+
+
+def try_arrow(settings, holders, closed, empty, rng):
+    """Returns a random arrow on empty cells and its place in the order, or None if the try fails.
+
+    The arrows on its way out have to leave before it, so its place is right in front of them.
+    """
     head = rng.choice(empty)
     dx, dy = rng.choice(DIRECTIONS)
-    ray = trace_ray(head, (dx, dy), size)
-    if any(cell in occupied for cell in ray):
+    ray = trace_ray(head, (dx, dy), settings.size)
+    if len(ray) < settings.lane or any(cell in holders for cell in ray[:settings.lane]):
         return None
+    place = min((holders[cell] for cell in ray if cell in holders), default=len(closed) - 1)
     neck = (head[0] - dx, head[1] - dy)
-    if not (0 <= neck[0] < size and 0 <= neck[1] < size) or neck in occupied:
+    if head in closed[place] or neck in closed[place]:
         return None
     # Walk back from the head to the tail, through empty cells and never across the way out.
     body = [head, neck]
-    blocked = occupied | set(ray) | set(body)
+    blocked = closed[place].union(ray, body)
     walk = (-dx, -dy)
-    target = rng.randint(2, max_length)
-    while len(body) < target:
+    length = rng.randint(settings.max_length // 2, settings.max_length)
+    while len(body) < length:
         x, y = body[-1]
         turns = [(walk[1], walk[0]), (-walk[1], -walk[0])]
         rng.shuffle(turns)
-        options = [walk] + turns if rng.random() < 0.55 else turns + [walk]
+        options = [walk] + turns if rng.random() < settings.straight else turns + [walk]
         for step in options:
             cell = (x + step[0], y + step[1])
-            if 0 <= cell[0] < size and 0 <= cell[1] < size and cell not in blocked:
+            if cell not in blocked:
                 body.append(cell)
                 blocked.add(cell)
                 walk = step
                 break
         else:
             break
-    return Arrow(reversed(body))
+    if len(body) < settings.min_length:
+        return None
+    return Arrow(reversed(body)), place
 
 
-def generate_arrows(size, max_length, rng, choices=24, misses=None):
-    """Fills a board with arrows that can all be freed, and returns them in the order placed.
+def generate_arrows(size, tightness, rng):
+    """Fills a board with arrows that can all be freed, the harder the closer tightness is to 1.
 
-    An arrow is placed only where its way out is clear of the arrows already there, so freeing
-    them from the last placed to the first always works. Later arrows may lie across the way of
-    earlier ones: that is the tangle. Of choices tries, the arrow kept is the one that blocks the
-    most arrows still free, then the longest. Filling stops after misses tries in a row fail.
+    The arrows are returned in an order in which they can leave, from the last one to the first.
+    A new arrow is put in front of the arrows on its way out, which leave before it, and never
+    lies on the way out of an arrow that leaves before it. It may lie across the way of arrows
+    that leave later: that is the tangle. Of several tries, the arrow kept is the one that takes
+    the most effort to check. Filling stops when many tries in a row fail.
     """
+    settings = get_board_settings(size, tightness)
     all_cells = [(x, y) for y in range(size) for x in range(size)]
-    misses = misses or 4 * size * size
-    occupied = set()
     arrows = []
-    # The way out of every arrow that nothing blocks yet.
-    open_rays = []
     missed = 0
-    while missed < misses:
-        empty = [cell for cell in all_cells if cell not in occupied]
-        if len(empty) < 2:
+    while missed < 4 * size * size:
+        holders = {cell: place for place, arrow in enumerate(arrows) for cell in arrow.cells}
+        closed = find_closed_cells(arrows, size, settings.lane)
+        empty = [cell for cell in all_cells if cell not in closed[-1]]
+        if not empty:
             break
+        rays = [trace_ray(arrow.head, arrow.direction, size) for arrow in arrows]
+        open_rays = [ray for ray in rays if holders.keys().isdisjoint(ray)]
         best, best_score = None, None
-        for _ in range(choices):
-            arrow = try_arrow(size, max_length, occupied, empty, rng)
-            if arrow is None:
+        for _ in range(settings.tries):
+            found = try_arrow(settings, holders, closed, empty, rng)
+            if found is None:
                 continue
+            arrow, place = found
+            effort, free = compute_effort(arrow, holders, size)
             cells = set(arrow.cells)
-            score = (sum(1 for ray in open_rays if ray & cells), len(arrow.cells))
-            if best is None or score > best_score:
-                best, best_score = arrow, score
+            if free + sum(cells.isdisjoint(ray) for ray in open_rays) > settings.max_free:
+                continue
+            # Arrows that can leave go first: room for them runs out as the board fills up.
+            if best is None or (free, effort) > best_score:
+                best, best_score = found, (free, effort)
         if best is None:
-            missed += choices
+            missed += settings.tries
             continue
         missed = 0
-        cells = set(best.cells)
-        open_rays = [ray for ray in open_rays if not ray & cells]
-        open_rays.append(set(trace_ray(best.head, best.direction, size)))
-        arrows.append(best)
-        occupied.update(cells)
-    fill_gaps(arrows, size, max_length, occupied, rng)
+        arrow, place = best
+        arrows.insert(place, arrow)
+    fill_gaps(arrows, settings, rng)
     return arrows
 
 
-def fill_gaps(arrows, size, max_length, occupied, rng):
-    """Grows the tails of arrows into the empty cells next to them, where that keeps the order.
+def fill_gaps(arrows, settings, rng):
+    """Grows the tails of arrows into the empty cells next to them, where all can still leave."""
+    closed = find_closed_cells(arrows, settings.size, settings.lane)
+    filled = set()
+    growing = list(range(len(arrows)))
+    while growing:
+        rng.shuffle(growing)
+        for place in list(growing):
+            cells = arrows[place].cells
+            x, y = cells[0]
+            options = [(x + dx, y + dy) for dx, dy in DIRECTIONS]
+            options = [cell for cell in options if cell not in closed[place] and cell not in filled]
+            if options and len(cells) < settings.size:
+                cells.insert(0, rng.choice(options))
+                filled.add(cells[0])
+            else:
+                growing.remove(place)
 
-    A tail may grow into a cell that lies on the way out of the arrow itself or of an arrow placed
-    later only if it would block nothing that has to leave first, so those cells are left alone.
-    """
-    rays = [set(trace_ray(arrow.head, arrow.direction, size)) for arrow in arrows]
-    later = [set()] * len(arrows)
-    for i in range(len(arrows) - 2, -1, -1):
-        later[i] = later[i + 1] | rays[i + 1]
-    grew = True
-    while grew:
-        grew = False
-        order = list(range(len(arrows)))
-        rng.shuffle(order)
-        for i in order:
-            arrow = arrows[i]
-            if len(arrow.cells) >= max_length:
-                continue
-            x, y = arrow.cells[0]
-            steps = list(DIRECTIONS)
-            rng.shuffle(steps)
-            for dx, dy in steps:
-                cell = (x + dx, y + dy)
-                if (
-                    0 <= cell[0] < size and 0 <= cell[1] < size
-                    and cell not in occupied and cell not in rays[i] and cell not in later[i]
-                ):
-                    arrow.cells.insert(0, cell)
-                    occupied.add(cell)
-                    grew = True
-                    break
+
+def generate_level(size, target, rng):
+    """Makes boards until one is about as hard as target, and returns the closest one's arrows."""
+    tightness = target / (STEP * HARDEST_LEVEL)
+    closest, closest_miss = None, math.inf
+    for _ in range(MOST_BOARDS):
+        arrows = generate_arrows(size, tightness, rng)
+        difficulty = compute_difficulty(arrows, size)
+        miss = abs(difficulty - target)
+        if miss < closest_miss:
+            closest, closest_miss = arrows, miss
+        if miss <= TOLERANCE:
+            break
+        # After a board that is too easy the next one is tighter, and the other way round.
+        tightness += 0.05 if difficulty < target else -0.05
+        tightness = min(max(tightness, 0), 1)
+    return closest
 
 
 class Game:
@@ -302,9 +403,9 @@ class Game:
         """Starts a level, or the current one again. The same level always has the same arrows."""
         if level is not None:
             self.level = level
-        self.size, max_length = get_level_settings(self.level)
+        self.size, target = get_level_settings(self.level)
         rng = random.Random(f"{self.seed}:{self.level}")
-        self.arrows = dict(enumerate(generate_arrows(self.size, max_length, rng)))
+        self.arrows = dict(enumerate(generate_level(self.size, target, rng)))
         self.total = len(self.arrows)
         self.occupied = {cell: index for index, arrow in self.arrows.items() for cell in arrow.cells}
         self.lives = LIVES
@@ -325,7 +426,7 @@ class Game:
     def ray(self, index):
         """Returns the cells between the head of an arrow and the edge of the board."""
         arrow = self.arrows[index]
-        return trace_ray(arrow.head, arrow.direction, self.size)
+        return list(trace_ray(arrow.head, arrow.direction, self.size))
 
     def blocker(self, index):
         """Returns how many cells an arrow can move and the arrow in its way, or None if it is free."""
