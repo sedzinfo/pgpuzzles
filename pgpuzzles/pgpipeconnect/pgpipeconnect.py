@@ -11,6 +11,8 @@ workflow runs it.
 import ctypes
 import json
 import math
+import re
+import subprocess
 import sys
 import time
 import tkinter as tk
@@ -194,6 +196,32 @@ def set_title_bar(root, dark):
                 break
     except (AttributeError, OSError, ValueError):
         pass
+
+
+def get_monitor(root):
+    """Returns the left, top, width and height of the monitor under the mouse pointer.
+
+    Tk sees only the whole desktop, which on Linux with several monitors spans all of them, so
+    there the monitors come from xrandr. Without it, the whole desktop counts as one monitor.
+    """
+    whole = (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
+    if not sys.platform.startswith("linux"):
+        return whole
+    try:
+        text = subprocess.run(
+            ["xrandr", "--listactivemonitors"], capture_output=True, text=True, timeout=2
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return whole
+    monitors = [
+        (int(x), int(y), int(w), int(h))
+        for w, h, x, y in re.findall(r"(\d+)/\d+x(\d+)/\d+\+(\d+)\+(\d+)", text)
+    ]
+    px, py = root.winfo_pointerxy()
+    for x, y, w, h in monitors:
+        if x <= px < x + w and y <= py < y + h:
+            return (x, y, w, h)
+    return monitors[0] if monitors else whole
 
 
 def get_key(event):
@@ -450,16 +478,19 @@ class App:
         self.letters = bool(self.progress.get("letters"))
         self.animation_id = None
         # Size the window to about two thirds of the screen height, never larger than fits.
-        screen_height = root.winfo_screenheight()
+        screen_left, screen_top, screen_width, screen_height = get_monitor(root)
         dpi = root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1.0
-        largest = (screen_height - 90 * dpi) / DESIGN_HEIGHT
+        design_width = 2 * PAD + SIDE + GAP + BOARD + 2 * INSET
+        largest = min(
+            (screen_height - 90 * dpi) / DESIGN_HEIGHT, (screen_width - 40 * dpi) / design_width
+        )
         self.u = max(0.6, min(largest, max(dpi, 0.7 * screen_height / DESIGN_HEIGHT)))
         self.make_layout()
         self.make_fonts()
         root.title("Pipe Connect")
         root.resizable(False, False)
-        left = (root.winfo_screenwidth() - self.width) // 2
-        top = max(0, (screen_height - self.height - round(80 * dpi)) // 2)
+        left = screen_left + max(0, (screen_width - self.width) // 2)
+        top = screen_top + max(0, (screen_height - self.height - round(80 * dpi)) // 2)
         root.geometry(f"+{left}+{top}")
         self.canvas = tk.Canvas(
             root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
