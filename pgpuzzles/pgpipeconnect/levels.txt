@@ -1,0 +1,109 @@
+# The levels of Pipe Connect, made by make_levels.py. Each line is a level:
+#
+#   its difficulty, and the rows of the board with every pipe in place
+#
+# A letter is a cell of a pipe: r red, b blue, y yellow, g green, o orange, s sky,
+# p purple, n brown, m magenta, l lime, k pink, t teal.
+# The two capital letters of a pipe are its ends, the dots that the game shows. A pipe never
+# touches itself, so its cells have only one order. No other solution fills the board.
+
+0 RrROo Ggggo bbBgo byYgo BYGgO
+0 Rrrrr yyyBr yGybr ygyBr YGYRr
+0 Rrrrr Yyyyr ggGyr gBbYr gGBRr
+3 bBrrr BGrYr ggryr gRryR ggGyY
+4 yyYBY yRrby yyRby GyyBy gGyyy
+6 yYrrrR yBrYGg ybryyG ybrryy ybBrRy yyyyyy
+7 YbBggg yBRGRg yYrrrg oooOGg oSsssS oooooO
+9 Rrrrrr oooooR osSGoo osGgYo osSByO OBbbyY
+11 bbbbbB byyyRr byGyYr bygGRr byyyyY bbbbbB
+14 yyyyyy yssSRy ysGRry Ysgggy OSBbGy ooOBYy
+16 rrRGgg ryyyyg RySsyg ByYSYg boooOg BOGggg
+19 sssGgg sRSYyg srrRyg sOGgYg sooggg sSOBbB
+21 RyYRrr ryBbbr ryyybr rgGYbr rGBbbr rrrrrr
+24 ssssyyy sOoSyRY sSoGyrr YoogyBr yoGgybr yOyyybr yyyBbbR
+27 yyyyyyy yBRrrry ybbyYRy yGByOSY ygyyoss yGySoOs yyyssss
+29 RSggggG rsGYyyy rsssOBY rPpsobb rOPSoRb roooorb rrrrrrB
+32 bbBrrrP bRrrORp bGggoSp bbbgosP yYBgoss yGggoOs yYSssss
+36 bbbbrRY bGRbrGy Bgrbrgy ggrBrgy gOrrrgy gooOggy gggggYy
+39 RbbbbbY rbggGby rbgoOby rBgOPby rRGppBy PpppYyy SsssssS
+42 rrRGggg rbbbbbg rBGggbg rYOogbg ryyogBg rRyoggg YyyoooO
+45 oooBbBR oGooORr ogppppP ogpSsss ogppPYs ogGyyys ooOYSss
+49 RrRGOoo yyYgggo ysssSgo ysyYPgo ysyPpgo ySyGggo yyyBbBO
+52 Rrrrrrr oooooor oByYGOR obYBgSs obbbgGs oSsssss ooooooO
+56 ooooOGgg onNRpppg onRrpYPg onnNpyyg ooooppyg ssSooPYg sBbBooOg ssssSGgg
+60 RpPGgggg rpSssssG rpnnnBsS RpNOnbNO YpYonbno ypyonBno yPyonnno yyyooooo
+63 ppppPRrr pNYyyyBr pnOoOYbr pnnnnnbr ppGggnbr SppPgNbr sRrrGBbr ssSrrrrr
+67 nnNYyyyy nSPoooOy nspORrry nsppSsry nsspPsry nnssssry BnnnGgRy bbBnNGYy
+71 bbbRrppp bYbbRpYp byybBpyp BSyyPpyp GssyyyyP gOssssss goooooOS gggggggG
+75 bBgggggO Bggyyygo ggyyPygo gYyppygo gpppYygo gpRrrrgo GpPsSRGo SsssOooo
+79 ppPrrrRS pRrrssss ppppsYoO bbBPsyoS bggGsyos bgsssyos bgsYyyOs BGssssss
+83 Gyyyyyyy gySsrrry gYPsrBrY gOpsrbrr gopsrbbR goPSrRbO goooooBo ggggGooo
+88 yyyyyyyy YpppGgOy BpRPSgoY bprssgoO bprSPggg bprrppNg bpprRpng bBppppNG
+92 rrrrrrrr rSssBbGr rrRssbgR OnnNsbgg oNpPSbbg oppOoobg oPYyYoBg ooooooGg
+96 bbbbbbbb bppppppB bpRYGgpS bPryYgPs brrOGgss brOoSssB brrrrrRb bbbbbbbb
+101 BbYrrrrr SbyRyyyr sbyyyPyr sBPpppyr sssssNyr OooOsnYR GSsssnnN gggggggG
+105 nnnnnNrrr nooooORGr nonnnNggr nonYyggBr nOnSyGBbr nMnsyyRrr nmnssyyyy nMnPsssSy nnnppPYyy
+110 mmmmmmmmM mbbbbNnnN mBrRbbbbb mmrYyyyGb SmrrOoYgb smPrRoogb smpPsSogb smMssOogb ssssGgggB
+114 gGRmmmyyy gRrmBmySy gSPMbmysy gspNBMysY gspnnnyss gspOonYNs gspPonnns gsssoooOs ggGssssss
+119 gggGppppp gbBppssSp gbPpssOYp gbsssooyP gbsOooGyy gbsbbbggy gbSbRbBgy gbbbrRggy gggggggYy
+123 nnnnNYyyy nmmMPpppy nMnnnOopy nnnRnBoPy rrrrnbooy RnnnnBGoy nnOooGgoy nSsSooooy nNYyyyyyy
+128 ppppppppp PmmmmmSsp NMrRGmYsp nrrggmysp nrGgMmysp NROooOysp yyyyyyysp yBbbbbssp yyyyYBSPp
+133 OYyyyyyyY oBGgNnnnn obbgrrrrn oobgRgGrn MobgggSrn moBooosRn moooPoSOn mPpppooon mmMNnnnnn
+138 Ooggggggg ROgyyyyyg rBgyrrryg rbGYrBrYg rbbRrbrSg rrbbbbrsg Grrrrrrsg gPpppPSsg ggggggggg
+143 Rrbbbbbbb YrBgggGSb yrOgssssb yroGsNnnb yROMssPnb yyymmspnb NMyYmSpnb nmmmmPpnb nnnnnnnnB
+148 bbbbbOGgM bSYyBoRGm bssYoorNm bbsooSrnm NbsOssrnm nBsssRrnm npppppPnm nPnnnnnnm nnnMmmmmm
+153 sssGggPpp SMsssggGp mmRPsSppp mrrppppYy mroObbbby mrobbYyby mroBnNyby mRONnMyBy mmmmmmyyy
+158 ssssssRrr sYyyysmMr sPppysmrr SbBpysMrN bbPpysNRn bGyyysnnn bgYGOssss bgggoObBs bbbbbbbSs
+163 yyYgggggg yGggSsssg yppppppsG ypRrrrPss ypppprrrs yyyYppPRs oooooooSs oBbbbbooo ooooObbBO
+169 Ppppnnnnn yyYpnSssN ypppnOosS YPnnnMooB nnnRGmmob nOrrgRmoB norGgrmoo norrrrmMo Noooooooo
+175 nnnBbbbbRr NMnnppPbBr LmMnpOoSPr lGgnppospr lYgnnpospR lyggnpospp lyLGnpossp lylKnpooSp lYlknppoOp lllKnNpppp
+178 KLllllllll kkkkKggggl sssNngYyGl SOsPnGByYl oospnnbbbl oSspMnnnbl oPppmmMnbl oROooLnnbl orrRolNBbl ooooolllll
+184 rrrrrLlSss rppprMllls rpOPRmmmls rpooooomls RpnnnNOmls ppnMmmmmls pnnlllllls pNLlSkkKss PYyysKsssB GgGYsssBbb
+190 bBkkkkSsss bkkMmkRLls bkLlmkrRls bkklMKllls bGkllllOoS bgknnnnnoo bgkNppPnno bgKPpyyYno bggYyyOoNo bBggggGooo
+196 RrrrRyyyyy mMsssysssy mssBsYsPsy msbbssspsy msbpppppsy msbpsssssy msBPSOoooy mssSGgggOy mNnnYyygGy mmMnnNyyyy
+201 Ssssssssss kkkkkkkLls krrrrrkGls krYyyrkgls krLlYRkGls krBlllKlls kRboOlllPs kkBoNMNnps OkKonmMnps oooonnnnPS
+208 Lsssssssss lsNnnnnmMs lsSggGnmPs lRggnnnmps lrgnnmmmps lRGNMmoOps lkkkkkoYPs lKbbbKOyys lBbLbSssYs llllbbBsss
+213 yyyyooonnn ylLyOBonGN YlYybbongG KllbbRonnn kSlbRrooMn kslbbbbOmn ksllllBmmn ksPpSlMmLn kssPslllln kKsssNnnnn
+219 lllKkkkkKO LPlgggGOoo NplgMmBYyy nplgRmbbby nplgrmSsbY nplgRmmsbb nplgGLmssb npllllmMsb npSssssssb NppppPBbbb
+224 Bbbbbbbbbb lllllllllb lGgGppPRlb lKkkprrrLb llOkprNnPb MlokprRNpb mlokpppppb mlOkkkkKYb mllLSsYyyb mmmmMsssSB
+233 llllllllll lMmmmKkkKl lllBmmmGLl pPlbbBmgYO pRlnnnMGyo prLnSnyyyo prnnsnYOoo prNRsnnNsS prrrsssssP pppppppppp
+236 bbbbbbbbbb bmmmMLlOob bmNPppllob bmnnRpploB bmmnrRploo bBmnPppllo YymnnNSslo Gymmmmmslo gyyyyYmSLo gggGMmmOoo
+242 ppppppPlll pYySMNLlNl pSYsmnnnnl psssmLllll pRmmmppppO prmPppbBpo prMbbbbGpo prBbrRggpo prrrrGgppo ppppppppOo
+247 BbbbNngggG PppbbngSss kKppbngRrs kmMpbngOrs kMPpbngors kllLbngors klbbbngors klBNnngoRs KllLyYgoSs YyyyyGgooO
+254 mmmmmmmmmm myYoooooom myoonnnSom myOnnGnsom myMnPgNsom mYmnpgSsOm mmmnpggMmm rrrnpPGLll rBRnnNbbBl RbbbbbbLll
+260 rrRmmmMkkk rmmmLKkkPk rmlllSsppk rmlGgBspKk rmlOgbsppp rmlogbssSp RmlogbbYyp MmloGYbByP NLloOyyyyN nnnnnnnnnn
+267 mmmmmmmmmmM mkKlllllLYy mkLlBbbbbby mkkkkRrrrby mTtTkkkkrby mmmmmmMkrBY sssssSkkrGg sPppppkNrrg soooopKnNrg soGgOpppPRg SoOgggggggg
+273 llllllllnNK lgGrrrrlNTk lgRrYyRlttk lglllyYltkk lglOllllTKM lglobbbbBSm lgloBppppsm lgloopMmpsm lgLGopPmpsm lgggoOLmPSm lllllllmmmm
+278 ssSMmYyyyyy snnnmmMbbby snOnlLYBRby snonlyyrrBy snonlyrryyy snonlyRyySs snonlyyyGgs sNonLnnnNgs soonnnppPgs sOPppppGggs sssssssssss
+285 yyyoOrrRooo yGyorroooLo ygyoRooPllo ygyooopplNo ygyyBppllno yggybpllMno yYGYbplmmno sssSBplMLno sPpppplllno sSkkkkkkKNo KkkOooooooo
+292 OoooooNnnnn rrRyYooooon ryyyrrrrROn ryrrrKlllln ryrkkklSsln ryrkLllPsln rYrkbBppsLn rrrkbPpssnn kkkkbSssNnM kBbbbkKggGm kkkkkkGgMmm
+297 ByYppppppPS byppggggggs bypggppPOgS bypgppNMoGL bypGpnnmoKl bypppnmmokl byyyyNmRokl bbbbymmrokl yyyBymRrokl yOyyymmMokl YooooooooKL
+305 oooOMmmmmmm olllLSssssm olBbbbbbBSm olLoOYyyYNm oooonnnnnnm ttttnMmmmmm tRrTnnnnNpP tTrrrrrRppG kkkkkkkKpKg kPpppppppkg kkkkkkkkkkG
+311 ooonnnnBbbb oROnKknnnnb orSnnkkYynb ORssnTkGYnb mmMSntkggnB mLllntkkgnP mmmlntTkgnp kKmLnkkkgnp kNmMnkgggnp knnnnkGNnnp kkkkkkPpppp
+317 ssSOooooooo sbBLRrrrrRo sbKllllllGo sbkNnnPplgo sbkkknnplgo sbbbkkNplGO syYbTkkplll syMbttkppPl symbbtkkKTl sYmmBtttttl ssSmmmMLlll
+323 bbbbbbbbRrr bPyyyyybBKr bpysssyyYkr bpysMsSmMkr BpysmmmmLkr ppysnnnnlKr PYysnGgnllr ssssnOgnnlr sONnnogGnlr sooooosSNLr sssssssRrrr
+325 bbbbbbbbbbb bpppppGggOb BpSssppPgob ppyYssssgoB pYyKkkksgoo plllllKsggo plnnnlLssgo plnRnnnnsgo plNrpPMnsGo plLRpmmnsSo pppppMNnOoo
+336 ooOMTnnnnnn ommmtnSsssN omtttnnnNss omtpppppPKs omtpkkkkkks omtpKrRyyys omtPTrYyGyS omtttrGggyy omLllrRbbBy omMOlBbblLy oooolllllYy
+338 RNnnnnnnnnL rrrrrrrrrnl nnnnnnnnrnl nmmmmSsnRnl nmTtmmsnnnl nmmTKmsssll nOmkkmmmSlG nomKpppmmLg nomMpNpPmYg nooOPnbBmyG nnnnnnBMmyY
+352 ppppppppooo pKNnoooPoRo pkLnoBoooro pklnObbbbro pklnMmmMbro pklnnnnnBro pKllllGnNro ppppplggGro sssSPlllRrO sYyyyyYllll sssssssssSL
+356 sssssssssss sKkkkkkLkKs SbBtttklkss bbRtGTkLksP brrTggkkksp bRmmmgssssp bBmNmgSpppp pPmnmgppooO pMmnmgpooyY pNnnMGpoYyO pppppppoooo
+364 sssSooooooo soooolllllo soYyyLtTBlo sooGyttbbLO sSogytKbNRN KPoGytkbnrn kpooyTkbnrn kppoykkBnrn kkPOYknnnrn MkkkkknRrrn mmmmmMnnnnn
+370 Ooooooooooo pppLllllllo pBpKkmmmNlo pbpYkMGmnlo pbpykkgmNlo pbpyykgmmlo pbppyKggmLo pbRPyyygmSo pbrrSsYGmso pbBrRsMmmso ppppPsssssO
+379 rrrbbbbbbbOo RPrbMmmmmBSo pprbKkkkmMso pRrbgggKTtso pppbgPggLtso yYpbgpNGltSo yppbgpnLltoo ypGbgpnNOtoY ypgBgpoootoy ypgggpoTttoy ypppppoooooy yyyyyyyyyyyy
+382 mmmmmmmmmmmm mooogggGLllm mOSoGssssSlm mNsossnnnNlm mnsOsnnttTLm mnsssnttkkKM mnnnnntkkPYy mttttttkPpBy mtkkkkkkBbby mtKrrrrrrRMy mTRrmmmmmmmy mmmmmYyyyyyy
+388 nnnnSssssMmm nPpnnbbbsssm nnppnbGBoOsm YNRpnBgGOKsm yRrpnnnNPksm yLKppppppksm ylkkkkkkkksm yllMSssssssm yylmmmmmmmmm Lyllllllllll lyyyyyyyyyYl llllllllllll
+396 llllllllllll lggggggGmmml lGmmmmmmmOml lmmSOoooooml LMssBbPmmmml sssYybpmKLll sKkkybpmkkkk sSTkybPmmrRk TttkybbBmrNk kkkkYmmmmRnk kMmmmmNnnnnk kkkkkkkkkkkk
+405 ppPSYKkkkkkG pSssyTttttkg pppMyyyyytkg nNpmmmmMyTkg nppLORONyYkg npBloronnkkg npbloroPnKGg npbloRopnnnn npbLoooppppn npbbbbbbbBpn nppppppppppn nnnnnnnnnnnn
+413 kkkkNnnnnnnn kPpkOoooooOn kkpkkkkKlLNn YkPllllllmmm yKllmmmmmmSm yyLmmyyyyYsm RyMmyySssssm ryyyyggGmmmm rMGgggmmmbbb rmmmmmmBbbRb rrrrrrrrrrrb Bbbbbbbbbbbb
+417 ttttttYyBbbb tnnnnttYtttB tnGgnOtttOtt tnngnoooooGt tPngnnNggggt tpngggggnnnt tpnnnnnnnRnt tppppppPMrnt tmmmmmmmmRNt TmSssssssStt KmmmmMKLTttL kkkkkkklllll
+457 llllllllllll lGgggrrrrrRl LmmmgRLlllll mmSmgggOoooo mssmmmggMmmo msTttmmgggmO mSYBtKmmmgmm MPybtkkkmgGm Npybtttkmmmm npybbBTkkYyy npyyyyyykkKy NpppppPyyyyy
+472 nnnYyYpppppp nRnnnnPgGmMp nrsssnnGMmKp nrsNssnnNOkp nrsnnsssSokp nrsSnoooookp nrRnnokkkkkp nnnnTokTPppp Lttttokttlll ltOoookKtlBl lttttttttlbL llllllllllbB
+473 llllGggggggg lRrllllllllg lLrrkkkkkklg MGgrKBbbbklg mPgrrrrrbKlg mpgggggrbllg mppNOogrbLYg mSpnnogrbbyg msPSnogrRbyg msssnogBbbyg mNnnnogYyyyg mmmmMOgggggg
+478 llllllllllll lGgNnkkkkkkl llggnkbbbYkl SlOGnkbRbykl slonnkbrbykl slonKkbrbYkl slonnBbrbbkl sloonnnrrbkl slPooonnrbKL slppPOMnrBRN sLsssSmnrrrn sssMmmmnnnnn
+514 nnnnnYyyyyyy nkkknnnnnGgy nkTkkkkknNgy nkttttTkkkgy nkMmmmmmmkGy nkkkkkKPmkky nlLpppppmmky nlPpSsssSmky nlLnnnnnnMKy nnnnrrrRnnny BRrrrbBooONy bbbbbbOoYyyy
+521 sssssssssssB smmmmmmmmmsb SmRrLllYPmsb KmMrrrlypmsb kkkkkRlypmsb GNTGkYlypmsB gntgkylypmss gNtgkylypmms ggtgKylyppms OgTgOylySpMs ogggoyLyspPs oooooyyyssss
+523 kKllLbbbbbbb kllBbbooOYyB klGOoooNnnyy klgSsssssnnY klggggggsGnn klmMPppgsggn klmrrrpgsSgn klmRPRpggggn klmmpppmmmmn klLmmmmmkKmn kkkkkkkkkMmn Nnnnnnnnnnnn
+529 mmmmmmmmmmLl mSsssSOoOMBl mllllllllLbl mlkkkkkbbbbl mlKlllkBllll mlllGlKllrrr mmmMglllrrPr gggggnNrrppr gnnnnnrrNPYr gnRrrrrnnyyr gnnnnnnnGyRr gggggggggyyY
+530 gGmmmmmmmmmm gOmssSppPRLm gomsnNPbBrlm gomsnbbbrrlM GomsnblLrllK oomsnblYRlkk oMmsNblyllkT osssbblYlkkt osTBbKlllktt ostttkkkkktO ossSttttttto oooooooooooo
+552 bbbbbbbYyyyY bNnnnnbbbbNn bbbbbnnnnbBn lllLbbbbnnnn lmmMggGbTttT lmRggOBboOkK lmrgRooooSkP lmrgrssssskp lmrGrSpppPkp lmrrrMpKkkkp lmmmmmpppppp lllllllllllL
+569 bbbbbbbbbbbb bssssssssPpb bsNnYyyysYpb BsLnnnnySypb TslKTMnyyypb tSLktmnnnnpb tKkktmMOonpb tttttRrronpb gggggggRonpB gooooogGonpp gOPppoooonNp gggGpppppppp
