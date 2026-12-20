@@ -1,5 +1,10 @@
 # TODO
 
+- A click on the Dark mode switch also counts as a click on the board: it opens the next level when
+  one is cleared, and starts the level again when the lives are out. `on_click()` should call
+  `toggle_theme()` itself, without the `<Button-1>` binding on the switch, as in pliquidsort.
+- T, R and H do nothing while the Greek keyboard layout is active. `get_key()` in pliquidsort solves
+  this on Windows.
 - Keep the level reached and the chosen theme between games (for example in a small JSON file
   next to the game). Now every start begins at level 1.
 - The difficulty of a board is an estimate (`compute_effort()` in arrowuntangle.py): check it
