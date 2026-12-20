@@ -36,7 +36,7 @@ jobs:
 
       # one self-contained .exe, without a console window
       - name: Build executable
-        run: pyinstaller --noconfirm --clean --onefile --windowed --name ArrowUntangle arrowuntangle.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name ArrowUntangle pgarrowuntangle.py
 
       # opens the window, clicks and presses keys for a few seconds and closes; a non-zero exit code fails the build
       - name: Smoke test

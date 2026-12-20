@@ -7,7 +7,7 @@
   this on Windows.
 - Keep the level reached and the chosen theme between games (for example in a small JSON file
   next to the game). Now every start begins at level 1.
-- The difficulty of a board is an estimate (`compute_effort()` in arrowuntangle.py): check it
+- The difficulty of a board is an estimate (`compute_effort()` in pgarrowuntangle.py): check it
   against how hard the levels feel when you play them.
 - The difficulty stops rising at level 20, because a 14 × 14 board hardly gets any harder. Larger
   boards would need a larger window or smaller cells.

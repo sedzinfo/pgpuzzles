@@ -6,7 +6,7 @@ import statistics
 import unittest
 from types import SimpleNamespace
 
-from arrowuntangle import (
+from pgarrowuntangle import (
     HARDEST_LEVEL, LIVES, STEP, TOLERANCE, Arrow, Game, compute_difficulty, compute_effort, count_turns,
     generate_arrows, get_level_settings, get_path_points, mix_color,
 )

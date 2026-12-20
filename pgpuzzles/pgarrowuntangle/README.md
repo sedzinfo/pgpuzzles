@@ -1,4 +1,4 @@
-# parrowuntangle: Arrow Untangle, a puzzle game of tangled arrows in Python
+# pgarrowuntangle: Arrow Untangle, a puzzle game of tangled arrows in Python
 
 The board is full of bent arrows. Click an arrow to slide it off the board the way its head
 points. It leaves only if nothing stands in its way; if another arrow does, it bumps into it and
@@ -15,7 +15,7 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python arrowuntangle.py
+python pgarrowuntangle.py
 ```
 
 | Key | Action |
@@ -50,7 +50,7 @@ To build it yourself on Windows:
 
 ```
 pip install pyinstaller
-pyinstaller --onefile --windowed --name ArrowUntangle arrowuntangle.py
+pyinstaller --onefile --windowed --name ArrowUntangle pgarrowuntangle.py
 ```
 
 The executable is written to dist/ArrowUntangle.exe.

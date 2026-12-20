@@ -3,7 +3,7 @@
 Click an arrow to slide it off the board the way its head points. It leaves only if nothing
 stands in its way; if something does, it bumps into it and you lose a life.
 
-Run it with `python arrowuntangle.py`. It needs only the Python standard library.
+Run it with `python pgarrowuntangle.py`. It needs only the Python standard library.
 With `--smoke-test` it plays by itself for a few seconds and closes, as the build workflow runs it.
 """
 
