@@ -11,7 +11,7 @@ import random
 from collections import Counter, namedtuple
 from concurrent.futures import ProcessPoolExecutor
 
-from liquidsort import (
+from pgliquidsort import (
     LAYERS, LEVELS_FILE, Lock, count_run, find_closed, find_pours, get_beside, has_vines, is_finished, make_key,
     pour_liquid, solve,
 )

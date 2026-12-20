@@ -6,7 +6,7 @@
 - The difficulty of a level is an estimate (`compute_difficulty()` in make_levels.py): check it
   against how hard the levels feel when you play them. `HARDEST` and the power in `pick_boards()`
   set how fast it rises.
-- The limits for the stars (`STAR_LIMITS` in liquidsort.py) are a first guess: check whether three
+- The limits for the stars (`STAR_LIMITS` in pgliquidsort.py) are a first guess: check whether three
   stars are too easy or too hard to get.
 - R and the arrow keys act at once, also in the middle of a level, and the pours made so far are
   lost.

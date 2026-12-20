@@ -1,4 +1,4 @@
-# pliquidsort: Liquid Sort, a puzzle game of colored liquids in Python
+# pgliquidsort: Liquid Sort, a puzzle game of colored liquids in Python
 
 The tubes hold layers of colored liquid. Click a tube and then another one to pour the color on
 top of the first into the second. A color goes only onto itself or into an empty tube. Sort the
@@ -17,7 +17,7 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python liquidsort.py
+python pgliquidsort.py
 ```
 
 | Key | Action |
@@ -64,7 +64,7 @@ To build it yourself on Windows:
 
 ```
 pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name LiquidSort liquidsort.py
+pyinstaller --onefile --windowed --add-data "levels.txt;." --name LiquidSort pgliquidsort.py
 ```
 
 The executable is written to dist/LiquidSort.exe.

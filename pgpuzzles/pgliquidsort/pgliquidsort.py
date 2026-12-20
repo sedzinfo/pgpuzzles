@@ -3,7 +3,7 @@
 Click a tube and then another one to pour the color on top of the first into the second. A color
 goes only onto itself or into an empty tube. A level is cleared when every tube holds one color.
 
-Run it with `python liquidsort.py`. It needs only the Python standard library, and levels.txt in
+Run it with `python pgliquidsort.py`. It needs only the Python standard library, and levels.txt in
 the same folder. With `--smoke-test` it plays by itself for a few seconds and closes, as the build
 workflow runs it.
 """

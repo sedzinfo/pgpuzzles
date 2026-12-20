@@ -9,7 +9,7 @@ from collections import Counter, deque
 from pathlib import Path
 from types import SimpleNamespace
 
-from liquidsort import (
+from pgliquidsort import (
     INSIDE, LAYER, LAYERS, LEVELS_FILE, LIQUIDS, TUBE_DEPTH, TUBE_WIDTH, Game, clip_below, compute_area,
     count_runs, find_closed, find_pours, get_key, get_surface, get_tilt, is_finished, load_progress, mix_color,
     pour_liquid, read_level, read_levels, solve, turn_points,
