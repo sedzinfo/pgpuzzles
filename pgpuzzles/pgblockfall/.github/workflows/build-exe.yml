@@ -36,7 +36,7 @@ jobs:
 
       # one self-contained .exe, without a console window
       - name: Build executable
-        run: pyinstaller --noconfirm --clean --onefile --windowed --name Blockfall blockfall.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name Blockfall pgblockfall.py
 
       # opens the window, presses keys for a few seconds and closes; a non-zero exit code fails the build
       - name: Smoke test

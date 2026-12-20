@@ -1,6 +1,6 @@
 """Blockfall: a falling-block puzzle game written with Python and tkinter.
 
-Run it with `python blockfall.py`. It needs only the Python standard library.
+Run it with `python pgblockfall.py`. It needs only the Python standard library.
 With `--smoke-test` it plays by itself for a few seconds and closes, as the build workflow runs it.
 """
 

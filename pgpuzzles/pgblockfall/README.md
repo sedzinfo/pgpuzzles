@@ -1,4 +1,4 @@
-# pblockfall: Blockfall, a falling-block puzzle game in Python
+# pgblockfall: Blockfall, a falling-block puzzle game in Python
 
 Shapes of four blocks fall into a well 12 cells wide and 22 high. Move and turn them so they
 fill whole rows. A full row flashes, disappears and scores points. Every 10 rows the level goes
@@ -10,7 +10,7 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python blockfall.py
+python pgblockfall.py
 ```
 
 | Key | Action |
@@ -50,7 +50,7 @@ To build it yourself on Windows:
 
 ```
 pip install pyinstaller
-pyinstaller --onefile --windowed --name Blockfall blockfall.py
+pyinstaller --onefile --windowed --name Blockfall pgblockfall.py
 ```
 
 The executable is written to dist/Blockfall.exe.

@@ -2,7 +2,7 @@
 
 import unittest
 
-from blockfall import COLS, ROWS, Game, Piece, mix_color
+from pgblockfall import COLS, ROWS, Game, Piece, mix_color
 
 
 class TestGame(unittest.TestCase):
