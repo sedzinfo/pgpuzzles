@@ -1,0 +1,12 @@
+# TODO
+
+- The workflow build-exe.yml has not run yet: check its first run after the first push. It packs
+  levels.txt into the executable (`--add-data`), which the workflows of the other games don't do.
+- The window has run only on Windows so far: try it once on Linux.
+- The difficulty of a level is an estimate (`compute_difficulty()` in make_levels.py): check it
+  against how hard the levels feel when you play them. `HARDEST` and the power in `pick_boards()`
+  set how fast it rises.
+- The limits for the stars (`STAR_LIMITS` in liquidsort.py) are a first guess: check whether three
+  stars are too easy or too hard to get.
+- R and the arrow keys act at once, also in the middle of a level, and the pours made so far are
+  lost.

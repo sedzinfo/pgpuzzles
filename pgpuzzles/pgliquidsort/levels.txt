@@ -1,0 +1,110 @@
+# The levels of Liquid Sort, made by make_levels.py. Each line is a level:
+#
+#   the fewest pours that clear it, its difficulty, and its tubes
+#
+# A tube is a word with a letter for each layer, from the bottom up: r red, o orange, y yellow,
+# l lime, g green, t teal, s sky, b blue, p purple, m magenta, k pink, n brown. An empty tube is -.
+# A capital letter is hidden behind a ? until nothing lies on top of it.
+# rbyg=o is wrapped, with an orange ribbon: it opens when orange is finished.
+# rbyg* is overgrown with vines: it opens when a tube right beside it is finished.
+
+7 0.00 bbyy rybr rryb - -
+9 0.00 gygg yyyr grbb rbrb - -
+12 0.00 rrrg yggb oryy gbbo obyo - -
+15 0.00 bysg yyss bbro rrro gybo ogsg - -
+20 0.16 GRSb YOGb gyby orso orsb sgyr - -
+18 0.23 goyy sobk srbs rrgr bkky kggy obso - -
+23 0.30 ykgb ogbo rkos ygrs bysy grko rbsk - -
+19 0.38 RSYg KSBs GROg ooor bkyr ykkg ybbs - -
+17 0.46 orsg ryob=g yyoy gsbs srgg robb=s - -
+23 0.55 osbg brok kgsg YBSo RKBr yosg=b kyry - -
+24 0.65 ryyr pogp ksry rkss bobs yggb pkgk bopo=y - -
+18 0.74 gyby=o grss ogby bysr gobr sroo - -
+25 0.84 gsso pskr obgb nnop poyr* kkpg sryb nnyg bkry - -
+18 0.96 ysgr ygby bbrg* ysss oorg orob* - -
+24 1.06 GGSo rkyo gyky GBOb bsrs* rors KYBk - -
+23 1.18 goys bssb rorg* yrbo koky bgky grsk - -
+24 1.30 gssr kbrr pybr ykok poys bpgg bosk pygo - -
+25 1.43 bgry KSSk oypk pgkr bbrg rosb* poyy SPOg - -
+31 1.55 tont nsgp kbbk gnsg=o okop pyyt srnt yybr* sbpr grko - -
+23 1.68 YGRg BOYg sosk oyyb* sbrk kgrk bosr=k - -
+32 1.82 GRPb pkop BTYo bsks gnny ygnb=t gprs=y tktt ORRk OSNy - -
+19 1.96 soog ysrs* oygr ogrb sbry ybbg - -
+29 2.11 PPKn ttot* bogb SOYs GYYr pnsp* grbo nnkk brsg kryt - -
+26 2.24 osbb=y POYg ngbk ssny ybpp RNKr kygp kons=b ORRg - -
+28 2.39 ogpk byoy rkrp gryk opbs boyg=r sbks* gpsr - -
+27 2.53 OYRy RBYp KSRs bprg kgkp=r KGBp bsys ogoo - -
+22 2.70 rkyg=s BKKr GOGb SSKs rbyo* brgo* yyos - -
+27 2.85 YKSr ksny gyyg bprr pgnb OOPg nonb=y spok* KSRb - -
+25 3.01 kygg oskr byyg skbs nbyp pgok* ppon rrrn onbs* - -
+29 3.17 ryog=s kngn nsoy ysro gspg nbbo brkp kspr pykb - -
+26 3.33 ykyp onrr YKBo ygno rbsp RSPg KKOn ggps* NBBs - -
+25 3.51 bskp ooop rksk=y rkos ygsg rpgb pygb=o byyr - -
+29 3.68 snbg BOPy yokk bspg rgbn kroy=g SPnn ksgr YROp - -
+32 3.85 NYGb spot* kkop TBGr YSPk bnrr* ygob KTSp ygor nsnt - -
+25 4.01 bgsn pppg oynb=s ooyr kgrp kkbr* ynbr goks ssny - -
+35 4.21 goyo YKKs klrp pbtl yspo nbrl NRSn tkgy TSOl GRTp bbng - -
+31 4.38 tygp trob gtns ygnr ktpg rpob obyr bnnk kssp kyos* - -
+29 4.58 SNOn gkrk=s ynrp* rkok yobr YBNp YSGs obps pggb - -
+41 4.75 OBKt rsls NKKm rlgn rmyp mgno poyl ktmg tyoy tbsp=y blrp sbng=p - -
+30 4.95 kbbk yynp opln* knyt sobr BGGo LKRt lrrs TTOn GSLg ppsy - -
+38 5.15 osgt yysk rmpk ognn bbnl kmsp grst rbnk* popt mlyt* brom lygl - -
+27 5.34 nrgg kkbo gsyy pyyr=o nnpn kbsg boop=n pors kbsr - -
+27 5.54 ybbp pygr ogpk* RGRs sobs osor ykby* PKKg - -
+29 5.73 opyn bpsg=y pbyo nsrb rrgk sork kybg ngnp=o oyks - -
+32 5.92 soyt RNBs kspg* KPGn SRPn KOOb YNtt kgrr pbgo yytb* - -
+39 6.13 ynnk loby mlsr psgt mtbl obkr srpt gmgk lpsp ytmk ngor obny - -
+22 6.34 brpb* ypyp ggyo osoo skky ggbs* skpk brrr - -
+26 6.50 KSOp yoss=b pygr* BYBy ogpr* osrk krbb gpkg - -
+38 6.74 RBTm ppyl=r pmsb MLSt SGNy NRGr gkon ktro GKOk ytll* psoy=t BMBn - -
+35 6.96 tnrt kypl* lnbr skyp ysbo gltn lopt npsr=o grko kgos bbgy - -
+41 7.17 kpnr BTMt brlt mkoy* lkys bmgp NSSm gykr lopo tygo NPGs rnlb=s - -
+28 7.40 YGKs oysr orpb=g srbp ygkb PSGp kybo KROg - -
+37 7.64 smyy PBSo tmsb ygrn bggs onom nblp TNll RTkk kmok lprp RGTy - -
+33 7.85 sgbg noty=p nrpt ksbs poor ntoy kbpk gtnk yrgp ysrb - -
+24 8.05 ygrr=o Rooo KGPr nkbg nybg=s bpny* bpyo kkns psss - -
+34 8.30 RYPt NTGs pykp=s SORs rbog BSKr ngkn* potb GYTk yonb* - -
+31 8.47 GPNg norb=t syst tkyn PTKs BROr bngt RKKy sooy=g bgpp - -
+33 8.72 YOBn nrkn=b ygbo syrt=p KGPt btko YSRk PPSp NGSt robg* - -
+36 8.97 gkno klsp sgkl ropg TYPr bybn ylnl rnby=p sbkp OOTs ttgr* - -
+39 9.20 pknk ytoo rbsb lgmt kron=l tgns ykgl yngo mstb rlrp pmpy slbm - -
+29 9.45 RYNp pokb* SNPk sysy nggy rpns rork=s ggok* bobb - -
+37 9.67 klby ltsk ygbs ktsk nrno=l GNOt gypr BORo LLPr bgps tpny - -
+25 9.91 rgrb oppb PSYs KBss GOBr KYYg rkpo* oykg - -
+39 10.15 yblr PMLr GKss bsom kmln ntpl bmpk rtkg bons YTOy ORNy GPGt - -
+27 10.39 gopp gpsb* skor kbyy rgsk gyby orpk rsbo* - -
+28 10.64 grpb oyog* yogs prpr gkpk brks bsyo skyb - -
+33 10.89 otrn sytr kpgt=n BBSg STPk ykro* nnbp sokg ybnr gypo=t - -
+35 11.16 KRSt kbgo BKPo nbst YTRy PTRp pyng=k ngky rsob snog=r - -
+32 11.37 pttp onyy=k ppoy gsnb grsk osbk ysbn kgkr tbnr grot* - -
+34 11.58 rtyg knot sskb bysn btyk lbno ggyl ppnr stlp rrol kopg - -
+31 11.94 rbop RNBp PSNg ggok pknr* KOSb SYKy rosy nybg* - -
+38 12.16 tgkb tnpn tyok nopb lsrk rlno pylo* ybly ggsr tbks sgpr* - -
+25 12.36 yoro=b KRBs ggpo* bssp krby GGPs kkyy=p ORPb - -
+41 12.54 lspg nrbt* PYLg NROs MKSg otoy nbpk gnyo=l RMKs kmtb ltrp* mbyl - -
+30 12.94 nobr=k poor yngp gngs ykbn psbb rksy ysrk pkog - -
+36 13.18 OMTo RSLp lgnr* tmty NMoo kksg RGLp PYYn lysp sbbm bnkr KTGb - -
+31 13.45 nnog kskb=r ysbp ynnk rybg gbsr roko popg pyrs* - -
+36 13.68 ORTy LRYr lkyg BTPo SBLn ktnn ggpr=l BNLp ssop sbky gkto - -
+38 13.95 OSPk pbps tpgo srgn* tbly=o rgrt YOLy NRNb OKLn tgyb* KSLk - -
+30 14.28 bppk NPTy kgyt brrn* BKYo YBSn pskt ossg* TOOg NRRg - -
+38 14.40 lgrr okyb oltt rsrl ypmk otbs bgnm sbtg spkm mnkl ngyy oppn - -
+36 14.78 sybt olbn blpo kgrp bttk gnsy sgnr* pkyl lkto yorn rgps - -
+33 15.16 spnn=k gony=p BSLp rlgr YYKp TOKn rlbb rlpg OKKs bgso TTTy - -
+35 15.39 OPKo NLNo brrs skrl=y pksg KTTb LRYp gbtn ypyt SYNb lgog* - -
+36 15.70 slkg prpp rybt nokt tglr* nyyo stbn srkl plkg osbg ynbo - -
+35 15.91 SSKb nosg* sgrp* llpr KNTy rlok ttbn nyrb kbpy OYOt gpgl - -
+37 16.19 PKOn yost tllt GBGb rknp lpyo sgtb=y krgk=b rboy SRYn snlp - -
+28 16.70 nkkb ygrn=s YPBs rrsk bppr* sgnp=k NOSy YGGo book - -
+36 16.77 lsyk SRRy sspn nmyg BYKt bmbn ORGk Tppp LOBo omgg RTLm ntkl* - -
+32 17.04 gskb* oykp pnrk snbg roky bspr ngyp sgrn=b boyo - -
+41 17.30 LBMg rsto YPKb mnym SGMt RYRn nkyl RGPo pkkn ptlb ogol SBTs - -
+30 17.57 ROTy ppnt SKRs yyno bkgt=y SPBk kpbo RYOr GGNs btgn* - -
+30 17.82 roto skbt bpnk* osrs tggp kkbn gptb yyrr pnns oygy* - -
+31 18.07 rsob=k gnyb SNGk prbr=n KPPo nogk OSNy RSYk bypg* - -
+33 18.47 TYNy ypgr OSTn ogrt=s obnk bpyr ogsp* snkr bbgp* STkk - -
+36 18.82 ttlr YBKl osnn bgoy rbtk RPSy OKPb sopl* SRNk gtng PLYg - -
+39 19.12 GTTo snmk* NBPb yolm gogb ksmy YPNr RSLn MTRl pgok pbls kryt* - -
+36 19.39 ytko nlsp* lsnl pprt sgkp sboo ybgn kbgy rtgl rtko nyrb - -
+36 19.57 kyps ygpt=n lrlk bgbo lyol tsgn krrn opos sptk nybb rtgn - -
+33 19.95 glrb lroo gyys tttn* gbbk=t tspg blkp knnl ynps proy rkso - -
