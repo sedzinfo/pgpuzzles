@@ -6,6 +6,8 @@ With `--smoke-test` it plays by itself for a few seconds and closes, as the buil
 
 import ctypes
 import random
+import re
+import subprocess
 import sys
 import tkinter as tk
 import tkinter.font as tkfont
@@ -181,6 +183,32 @@ def set_title_bar(root, dark):
         pass
 
 
+def get_monitor(root):
+    """Returns the left, top, width and height of the monitor under the mouse pointer.
+
+    Tk sees only the whole desktop, which on Linux with several monitors spans all of them, so
+    there the monitors come from xrandr. Without it, the whole desktop counts as one monitor.
+    """
+    whole = (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
+    if not sys.platform.startswith("linux"):
+        return whole
+    try:
+        text = subprocess.run(
+            ["xrandr", "--listactivemonitors"], capture_output=True, text=True, timeout=2
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return whole
+    monitors = [
+        (int(x), int(y), int(w), int(h))
+        for w, h, x, y in re.findall(r"(\d+)/\d+x(\d+)/\d+\+(\d+)\+(\d+)", text)
+    ]
+    px, py = root.winfo_pointerxy()
+    for x, y, w, h in monitors:
+        if x <= px < x + w and y <= py < y + h:
+            return (x, y, w, h)
+    return monitors[0] if monitors else whole
+
+
 class Piece:
     """A falling piece: its kind, its cells in its box and the position of the box."""
 
@@ -348,16 +376,19 @@ class App:
         self.shades = {}
         self.show_guide = False
         # Size the window to about two thirds of the screen height, never larger than fits.
-        screen_height = root.winfo_screenheight()
+        screen_left, screen_top, screen_width, screen_height = get_monitor(root)
         dpi = root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1.0
-        largest = (screen_height - 90 * dpi) / DESIGN_HEIGHT
+        design_width = 2 * (PAD + SIDE + GAP + FRAME) + COLS * CELL
+        largest = min(
+            (screen_height - 90 * dpi) / DESIGN_HEIGHT, (screen_width - 40 * dpi) / design_width
+        )
         self.u = max(0.6, min(largest, max(dpi, 0.65 * screen_height / DESIGN_HEIGHT)))
         self.make_layout()
         self.make_fonts()
         root.title("Blockfall")
         root.resizable(False, False)
-        left = (root.winfo_screenwidth() - self.width) // 2
-        top = max(0, (screen_height - self.height - round(80 * dpi)) // 2)
+        left = screen_left + max(0, (screen_width - self.width) // 2)
+        top = screen_top + max(0, (screen_height - self.height - round(80 * dpi)) // 2)
         root.geometry(f"+{left}+{top}")
         self.canvas = tk.Canvas(
             root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
