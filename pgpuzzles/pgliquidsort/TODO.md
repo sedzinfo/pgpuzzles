@@ -2,7 +2,8 @@
 
 - The workflow build-exe.yml has not run yet: check its first run after the first push. It packs
   levels.txt into the executable (`--add-data`), which the workflows of the other games don't do.
-- The window has run only on Windows so far: try it once on Linux.
+- On Linux the window has been checked only for its size and place, on a desktop of four
+  monitors: play a level there once.
 - The difficulty of a level is an estimate (`compute_difficulty()` in make_levels.py): check it
   against how hard the levels feel when you play them. `HARDEST` and the power in `pick_boards()`
   set how fast it rises.
