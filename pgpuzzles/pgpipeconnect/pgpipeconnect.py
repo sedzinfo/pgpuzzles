@@ -3,7 +3,7 @@
 Drag from a dot to the other dot of its color to connect them with a pipe. Pipes can't cross. A
 level is cleared when every two dots are connected and the pipes fill the board.
 
-Run it with `python pipeconnect.py`. It needs only the Python standard library, and levels.txt in
+Run it with `python pgpipeconnect.py`. It needs only the Python standard library, and levels.txt in
 the same folder. With `--smoke-test` it plays by itself for a few seconds and closes, as the build
 workflow runs it.
 """

@@ -36,7 +36,7 @@ jobs:
 
       # one self-contained .exe, without a console window, with the levels packed into it
       - name: Build executable
-        run: pyinstaller --noconfirm --clean --onefile --windowed --add-data "levels.txt;." --name PipeConnect pipeconnect.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --add-data "levels.txt;." --name PipeConnect pgpipeconnect.py
 
       # opens the window, draws pipes and presses keys for a few seconds and closes; a non-zero exit code fails the build
       - name: Smoke test

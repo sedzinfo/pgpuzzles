@@ -12,7 +12,7 @@ import random
 from collections import namedtuple
 from concurrent.futures import ProcessPoolExecutor
 
-from pipeconnect import LEVELS_FILE, PIPES, Level, find_neighbors, write_level
+from pgpipeconnect import LEVELS_FILE, PIPES, Level, find_neighbors, write_level
 
 SEED = 0
 

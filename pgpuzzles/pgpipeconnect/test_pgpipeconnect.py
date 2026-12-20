@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from make_levels import LAST_LEVELS, SHORTEST, compute_difficulty, get_ends, make_pipes
-from pipeconnect import (
+from pgpipeconnect import (
     LEVELS_FILE, PIPES, Game, Level, cut_pipe, find_neighbors, get_key, get_part, load_progress, mix_color,
     read_level, read_levels, write_level,
 )

@@ -1,4 +1,4 @@
-# ppipeconnect: Pipe Connect, a puzzle game of colored pipes in Python
+# pgpipeconnect: Pipe Connect, a puzzle game of colored pipes in Python
 
 The board holds two dots of each color. Drag from a dot to the other dot of its color to connect
 them with a pipe. Pipes can't cross. A level is cleared when every two dots are connected and the
@@ -13,7 +13,7 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pipeconnect.py
+python pgpipeconnect.py
 ```
 
 | Key | Action |
@@ -60,7 +60,7 @@ To build it yourself on Windows:
 
 ```
 pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name PipeConnect pipeconnect.py
+pyinstaller --onefile --windowed --add-data "levels.txt;." --name PipeConnect pgpipeconnect.py
 ```
 
 The executable is written to dist/PipeConnect.exe.
