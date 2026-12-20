@@ -137,6 +137,7 @@ TIPS = {
     "vines": "Vines wither when you finish a tube right beside them.",
     "stuck": "No pours left: undo with U or restart with R.",
     "lost": "No way out found from here: undo with U.",
+    "erase": "Press E again to erase your stars and start again from level 1.",
 }
 
 CONTROLS = [
@@ -147,6 +148,7 @@ CONTROLS = [
     (["←", "→"], "Other level"),
     (["L"], "Letters"),
     (["T"], "Theme"),
+    (["E"], "Erase progress"),
     (["Esc"], "Quit"),
 ]
 
@@ -375,6 +377,16 @@ def pour_liquid(tubes, source, target):
     return tuple(result)
 
 
+def fits_start(tubes, start):
+    """Tells whether tubes can be a position of the level that starts with start: as many tubes,
+    none over full, and the same liquids."""
+    return (
+        len(tubes) == len(start)
+        and all(isinstance(tube, str) and len(tube) <= LAYERS for tube in tubes)
+        and sorted("".join(tubes)) == sorted("".join(start))
+    )
+
+
 def make_key(tubes, closed, locks):
     """Returns what matters of a position. The order of the tubes doesn't, except beside vines."""
     beside = {place for index in closed if locks[index].kind == "vines" for place in locks[index].keys}
@@ -451,6 +463,43 @@ class Game:
         self.pours = 0
         self.hinted = set()
         self.plan = []
+
+    def get_board(self):
+        """Returns how far the level has come, in lists and numbers that JSON can save."""
+        return {
+            "start": list(self.levels[self.level - 1].tubes),
+            "tubes": list(self.tubes),
+            "hidden": list(self.hidden),
+            "history": [list(tubes) for tubes in self.history],
+            "pours": self.pours,
+            "hinted": [list(tubes) for tubes in self.hinted],
+        }
+
+    def resume(self, board):
+        """Goes on with the level where a board from get_board() left it. Returns whether it could.
+
+        A board from another level, or from this one before levels.txt changed, doesn't fit.
+        """
+        start = self.levels[self.level - 1].tubes
+        try:
+            tubes = tuple(board["tubes"])
+            history = [tuple(position) for position in board["history"]]
+            hinted = {tuple(position) for position in board["hinted"]}
+            hidden = [int(count) for count in board["hidden"]]
+            pours = int(board["pours"])
+            fits = (
+                tuple(board["start"]) == start
+                and all(fits_start(position, start) for position in [tubes, *history, *hinted])
+                and len(hidden) == len(tubes)
+                and all(0 <= count <= len(tube) for count, tube in zip(hidden, tubes))
+            )
+        except (KeyError, TypeError, ValueError):
+            return False
+        if not fits:
+            return False
+        self.tubes, self.hidden, self.history, self.pours, self.hinted = tubes, hidden, history, pours, hinted
+        self.plan = []
+        return True
 
     @property
     def closed(self):
@@ -612,6 +661,7 @@ class App:
         level = self.progress.get("level")
         if level in range(1, len(self.game.levels) + 1):
             self.game.start(level)
+            self.game.resume(self.progress.get("board"))
         theme = self.progress.get("theme")
         self.theme = theme if theme in list(THEMES) else get_system_theme()
         self.letters = bool(self.progress.get("letters"))
@@ -700,6 +750,15 @@ class App:
             except OSError:
                 pass
 
+    def save_board(self):
+        """Keeps the level and how far it has come, to go on from there the next time."""
+        self.remember(level=self.game.level, board=self.game.get_board())
+
+    def erase_progress(self):
+        """Forgets the best stars and starts again from the first level. The theme and the letters stay."""
+        self.progress.pop("stars", None)
+        self.open_level(1)
+
     def apply_theme(self):
         self.colors = THEMES[self.theme]
         self.root.configure(bg=self.colors["page"])
@@ -729,7 +788,7 @@ class App:
         """Shows a level, or the current one from its start."""
         if level is None or level in range(1, len(self.game.levels) + 1):
             self.game.start(level)
-            self.remember(level=self.game.level)
+            self.save_board()
             self.reset_board()
             self.draw_static()
             self.draw()
@@ -769,6 +828,13 @@ class App:
             self.letters = not self.letters
             self.remember(letters=self.letters)
             self.draw()
+        elif key == "e":
+            # The first E asks, under the tubes. Another E while the question shows erases.
+            if self.message == TIPS["erase"]:
+                self.erase_progress()
+            else:
+                self.message = TIPS["erase"]
+                self.draw_numbers()
         elif key == "r":
             self.open_level()
         elif key in ("left", "right"):
@@ -778,6 +844,7 @@ class App:
                 self.next_level()
         elif key in ("u", "backspace"):
             g.undo()
+            self.save_board()
             self.pours, self.events, self.selected, self.goal, self.message = [], {}, None, None, ""
             self.draw()
         elif key == "h":
@@ -791,6 +858,7 @@ class App:
     def show_hint(self):
         """Raises the tube to pour next and marks the one to pour it into."""
         pour = self.game.hint()
+        self.save_board()
         self.message = "" if pour else TIPS["lost"]
         self.select(pour[0] if pour else None)
         self.goal = pour[1] if pour else None
@@ -846,6 +914,7 @@ class App:
         pour = self.game.pour(source, target)
         if pour is None:
             return False
+        self.save_board()
         self.settle(source, target)
         self.clear_goal()
         self.selected = None
@@ -1116,7 +1185,7 @@ class App:
 
         # The keys, drawn as keycaps.
         x0, y0, x1, y1 = self.keys_box
-        y = y0 + s(54)
+        y = y0 + s(52)
         for keys, action in CONTROLS:
             x = x0 + s(16)
             for key in keys:
@@ -1126,7 +1195,7 @@ class App:
                 c.create_text(x + width / 2, y, text=key, fill=k["text"], font=f["key"])
                 x += width + s(4)
             c.create_text(x0 + s(76), y, text=action, fill=k["muted"], font=f["small"], anchor="w")
-            y += s(31)
+            y += s(28)
 
         # The theme switch: the whole card is clickable.
         x0, y0, x1, y1 = self.switch_box
@@ -1232,7 +1301,7 @@ def run_smoke_test(root, app):
         root.destroy()
 
     root.report_callback_exception = report
-    keys = ["h", "t", "l", "u", "r", "t", "right", "left", "l"]
+    keys = ["h", "t", "l", "u", "r", "e", "t", "right", "left", "l"]
 
     def press(count=0):
         if count < 300:

@@ -1,5 +1,6 @@
 """Tests of the rules, the levels and the shapes. Run them with `python -m unittest` in this folder."""
 
+import json
 import math
 import random
 import sys
@@ -275,6 +276,30 @@ class TestProgress(unittest.TestCase):
             for text, progress in (("", {}), ("[1]", {}), ('{"level": 7}', {"level": 7})):
                 path.write_text(text, encoding="utf-8")
                 self.assertEqual(load_progress(path), progress)
+
+    def test_level_goes_on_from_a_saved_board(self):
+        game = make_game("RRBg - -")
+        game.pour(0, 1)
+        game.hint()
+        game.pour(0, 2)
+        game.undo()
+        board = json.loads(json.dumps(game.get_board()))
+        other = make_game("RRBg - -")
+        self.assertTrue(other.resume(board))
+        for name in ("tubes", "hidden", "history", "pours", "hinted"):
+            self.assertEqual(getattr(other, name), getattr(game, name), name)
+
+    def test_board_that_does_not_fit_the_level_is_left_out(self):
+        game = make_game("rbb -")
+        board = game.get_board()
+        wrong = [
+            None, {}, [1], {**board, "start": ["rb", "b"]}, {**board, "tubes": ["rbbb", ""]},
+            {**board, "tubes": ["rb", "b", ""]}, {**board, "hidden": [4, 0]}, {**board, "history": [[1, 2]]},
+        ]
+        for other in wrong:
+            self.assertFalse(game.resume(other), other)
+        self.assertEqual(game.tubes, ("rbb", ""))
+        self.assertTrue(game.resume(board))
 
 
 if __name__ == "__main__":

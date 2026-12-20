@@ -30,6 +30,7 @@ python pgliquidsort.py
 | Space or Enter | go to the next level when this one is cleared |
 | L | write a letter on each color, if some are hard to tell apart |
 | T | switch between the light and dark theme |
+| E | erase your stars and start again from level 1 (press it twice) |
 | Esc | quit |
 
 Every level can be solved, and the same level always has the same tubes. H also works in the
@@ -44,8 +45,10 @@ back still count.
 The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
 Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
 
-The game remembers the level, your best stars, the theme and the letters in the file
-`.liquidsort.json` in your home folder. Delete that file to start from the beginning.
+The game saves where you are in the file `.liquidsort.json` in your home folder: the level and
+its tubes as you left them, your best stars, the theme and the letters. The next time you start
+it, you go on from there. To start again from level 1 without your stars, press E twice; the
+theme and the letters stay.
 
 ## Windows executable
 
