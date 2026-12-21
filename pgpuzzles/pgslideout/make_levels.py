@@ -12,7 +12,7 @@ import random
 from collections import namedtuple
 from concurrent.futures import ProcessPoolExecutor
 
-from pgslideout import LEVELS_FILE, Block, get_cells, solve
+from pgslideout import LEVELS_FILE, Block, get_cells, read_board, solve
 
 SEED = 0
 LEVELS = 100
@@ -28,8 +28,8 @@ KIND_FROM = {"plain": 1, "walls": 31, "large": 56}
 PREFER = {"plain": 0, "walls": 1.5, "large": 3}
 
 # Each kind is searched RUNS times, each run starting from a new board and making STEPS changes.
-RUNS = {"plain": 7, "walls": 4, "large": 5}
-STEPS = {"plain": 2800, "walls": 2800, "large": 1000}
+RUNS = {"plain": 24, "walls": 16, "large": 16}
+STEPS = {"plain": 3500, "walls": 3500, "large": 1500}
 
 # A board that the search must follow for more positions than this is left out, so that the hint
 # in the game comes back at once: the search visits about 100,000 positions in a second.
@@ -41,6 +41,11 @@ FIRST_FEWEST = 2
 POWER = 1.3
 
 MOST_BLOCKS = 14
+
+# A set of blocks, the same blocks on the same lines and the same walls wherever the blocks start, may
+# give at most this many levels. The search walks up and down one set for long, so without this rule
+# the last levels would all be one puzzle started from different places.
+MOST_TIMES = 2
 
 # The first levels come from random boards with 3 to 6 blocks, which are dealt EASY_BOARDS times
 # for each run of the plain kind, without any improving.
@@ -197,14 +202,26 @@ def count_blocks(candidate):
     return len(set(candidate.text) - set("./#"))
 
 
+def get_block_set(text):
+    """Returns the set of blocks of a board: its size, its walls and its blocks without their starts."""
+    size, blocks, walls = read_board(text)
+    others = sorted(block[:3] for block in blocks[1:])
+    return size, tuple(sorted(walls)), blocks[0][:3], tuple(others)
+
+
 def pick_levels(candidates):
     """Returns a candidate for every level. Each is at least as hard as the one before.
 
     The fewest moves aim at a curve from FIRST_FEWEST to the hardest board there is. The levels get
     the boards that together lie closest to the curve, found by dynamic programming over the
     boards in order of difficulty. The first level of each new kind takes a board of that kind.
+    Each set of blocks keeps only its MOST_TIMES hardest boards, so it gives at most that many levels.
     """
-    ranked = sorted(set(candidates), key=lambda c: (c.fewest, c.visited, c.text))
+    sets = {}
+    for candidate in sorted(set(candidates), key=lambda c: (-c.fewest, -c.visited, c.text)):
+        sets.setdefault(get_block_set(candidate.text), []).append(candidate)
+    kept = [candidate for found in sets.values() for candidate in found[:MOST_TIMES]]
+    ranked = sorted(kept, key=lambda c: (c.fewest, c.visited, c.text))
     hardest = ranked[-1].fewest
     # best[i] is the lowest cost for the levels so far with the last one on board i.
     costs, parents = [], []

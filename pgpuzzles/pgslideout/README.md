@@ -6,10 +6,10 @@ blocks out of the way until the red key block can leave through the exit. A move
 sliding any distance.
 
 There are 100 levels, each at least as hard as the one before. The first can be solved in 2 moves
-and the last needs 44, and two things make them trickier:
+and the last needs 47, and two things make them trickier:
 
 - **Walls**, from level 31: a gray wall cell never moves.
-- **A larger board**, from level 56: 7 × 7 cells instead of 6 × 6. The hardest boards the search found are 6 × 6 again, so the last levels are plain.
+- **A larger board**, from level 56: 7 × 7 cells instead of 6 × 6. The last levels mix all three kinds of board.
 
 ## Usage
 
@@ -73,7 +73,7 @@ The executable is written to dist/SlideOut.exe.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Slide Out in the dark theme: a 7 × 7 board with the red key block, and a hint that shows in dashed lines where to slide it" width="49%"> <img src="screenshots/light.png" alt="Slide Out in the light theme: a 6 × 6 board with a gray wall in the bottom row, and a chosen green block with a dark outline" width="49%">
+<img src="screenshots/dark.png" alt="Slide Out in the dark theme: a 7 × 7 board with the red key block, and a hint that shows in dashed lines where to slide it" width="49%"> <img src="screenshots/light.png" alt="Slide Out in the light theme: a 6 × 6 board with a gray wall, and a chosen blue block with a dark outline" width="49%">
 
 ## Development
 
@@ -88,7 +88,7 @@ The tests check the rules, the solver, the progress file and every level in leve
 can be solved in its stated fewest moves, and that the difficulty never falls.
 
 The levels are in [levels.txt](levels.txt), one on each line. The top of the file explains how to
-read them. [make_levels.py](make_levels.py) makes this file in about 7 minutes, with a fixed
+read them. [make_levels.py](make_levels.py) makes this file in about 20 minutes, with a fixed
 `SEED`, so that it gives the same levels every time:
 
 ```
@@ -99,8 +99,10 @@ It deals random boards of three kinds (6 × 6, 6 × 6 with a wall and 7 × 7) an
 with small changes: a block put elsewhere, added, removed or slid. A change is kept if the board
 does not get easier, and now and then even if it does, so that the search does not get stuck.
 Every board it keeps is a candidate. Then it picks 100 candidates that lie as close as possible
-to a curve from 2 moves up to the hardest board found, in order of difficulty. `WORKERS` sets how
-many processes search, and `RUNS` and `STEPS` how long.
+to a curve from 2 moves up to the hardest board found, in order of difficulty. A set of blocks,
+the same blocks on the same lines and the same walls wherever the blocks start, gives at most two
+levels (`MOST_TIMES`), so the last levels are not one puzzle started from different places.
+`WORKERS` sets how many processes search, and `RUNS` and `STEPS` how long.
 
 `solve()` is a breadth-first search, so the moves it finds are the fewest possible. The same
 search gives the hint while you play, and the fewest moves for each level, which set the limits
@@ -110,8 +112,8 @@ out, so a hint comes back at once.
 The difficulty of a level is measured by the solver: first the fewest moves, and then, between
 levels with the same fewest moves, the number of positions the search found before it reached the
 exit (the second number in each line of levels.txt). Nothing is estimated and nothing is tested
-with players. The hardest level has 44 moves: that is what this search found, not the most there
-can be on a 6 × 6 board.
+with players. The hardest level has 47 moves, on a 7 × 7 board: that is what this search found,
+not the most there can be.
 
 ## License
 

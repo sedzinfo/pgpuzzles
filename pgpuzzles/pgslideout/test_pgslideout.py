@@ -5,6 +5,7 @@ import math
 import random
 import sys
 import tempfile
+import time
 import tkinter as tk
 import unittest
 from collections import deque
@@ -15,7 +16,7 @@ from pgslideout import (
     LEVELS_FILE, TIPS, App, STAR_LIMITS, Block, Game, find_range, get_cells, get_key, is_valid, load_progress, mix_color,
     read_board, read_level, read_levels, solve,
 )
-from make_levels import MOST_POSITIONS, write_board
+from make_levels import MOST_POSITIONS, MOST_TIMES, get_block_set, write_board
 
 LEVELS = read_levels()
 LINES = [line for line in LEVELS_FILE.read_text(encoding="utf-8").splitlines() if line and line[0] != "#"]
@@ -252,6 +253,18 @@ class TestLevels(unittest.TestCase):
         self.assertEqual(keys, sorted(keys))
         self.assertGreater(keys[-1][0], keys[0][0])
 
+    def test_a_set_of_blocks_gives_at_most_two_levels(self):
+        counts = {}
+        for number, line in enumerate(LINES, 1):
+            counts.setdefault(get_block_set(line.split()[2]), []).append(number)
+        for numbers in counts.values():
+            self.assertLessEqual(len(numbers), MOST_TIMES, numbers)
+
+    def test_block_set_leaves_out_where_the_blocks_start(self):
+        self.assertEqual(get_block_set("KK..a./....a./......"), get_block_set(".KK.../....a./....a."))
+        self.assertNotEqual(get_block_set("KK..a./....a./......"), get_block_set("KK.a../...a../......"))
+        self.assertNotEqual(get_block_set("KK..../......"), get_block_set("KK..../.....#"))
+
     def test_boards_are_valid_and_written_back_the_same(self):
         for line in LINES:
             level = read_level(line)
@@ -422,6 +435,45 @@ class TestErase(unittest.TestCase):
         click(x + app.cell, y)
         self.press("right")
         self.assertEqual(app.game.moves, 2)
+
+    def test_a_click_on_the_switch_keeps_a_run_of_arrow_keys(self):
+        # As the T key does: the switch is not part of the board.
+        app = self.app
+        app.game = make_game("KK..../....../....../....../....../......")
+        app.reset_board()
+        x, y = app.grid_left + 0.5 * app.cell, app.grid_top + 0.5 * app.cell
+        app.on_press(SimpleNamespace(x=x, y=y))
+        app.on_release(SimpleNamespace(x=x, y=y))
+        self.press("right")
+        # The pointer is on the switch.
+        app.canvas.gettags = lambda item: ("switch",)
+        app.on_press(SimpleNamespace(x=0, y=0))
+        app.on_release(SimpleNamespace(x=0, y=0))
+        del app.canvas.gettags
+        self.press("right")
+        self.assertEqual((app.game.positions, app.game.moves), ((2,), 1))
+
+
+class TestExit(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.app = App(self.root)
+
+    def test_the_key_block_is_gone_once_it_has_left(self):
+        app = self.app
+        app.game = make_game("...KK./....../....../....../....../......")
+        app.reset_board()
+        app.slide(0, 4)
+        # The slide and the way out are over.
+        app.glides, app.exit_start = {}, time.perf_counter() - 10
+        app.animate()
+        canvas, right = app.canvas, app.card_box[2]
+        outside = [item for item in canvas.find_withtag("blocks") if canvas.bbox(item)[2] > right]
+        self.assertEqual(outside, [])
 
 
 class TestHelpers(unittest.TestCase):

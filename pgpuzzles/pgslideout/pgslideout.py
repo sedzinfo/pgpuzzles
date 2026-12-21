@@ -682,14 +682,15 @@ class App:
 
     def on_press(self, event):
         g = self.game
-        g.last = None
         self.cancel_erase()
         if "switch" in self.canvas.gettags("current"):
-            # The switch is not part of the board: it must not move a block or open a level.
+            # The switch is not part of the board: it must not move a block, open a level or end a
+            # run of arrow keys, as the T key doesn't.
             self.toggle_theme()
         elif g.won:
             self.next_level()
         else:
+            g.last = None
             index = self.get_block(event.x, event.y)
             self.message = ""
             self.clear_goal()
@@ -920,6 +921,10 @@ class App:
         moving = self.pressed.index if self.pressed and self.pressed.moved else None
         order = sorted(range(len(self.game.blocks)), key=lambda index: (index in self.glides or index == moving, index))
         for index in order:
+            # Once the key block has left through the exit it is gone: the canvas can't cut it off
+            # at the edge of the card, and it would lie over the frame and the edge of the window.
+            if index == 0 and self.exit_done():
+                continue
             self.draw_block(index, now)
         if self.goal is not None:
             self.draw_goal()

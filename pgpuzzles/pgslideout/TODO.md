@@ -1,11 +1,19 @@
 # TODO
 
 - The workflow build-exe.yml has not run yet: check its first run after the first push. It packs
-  levels.txt into the executable (`--add-data`), as the one of pgliquidsort does. The game has
-  not been run on Windows at all (the DPI, title bar and Greek keyboard code is copied from
-  pgliquidsort and is untested here).
-- On Linux the window has been checked only under Xvfb: play a few levels with a real mouse. The
-  drag, and the arrow keys after a click, have been tried only by code that sends events.
+  levels.txt into the executable (`--add-data`), as the one of pgliquidsort does. The .exe has
+  not been run yet.
+- On Windows 11 (2560 × 1440 at 100%) the window was checked on 21/12 in both themes, by code
+  that sends Tk events: the layout, also of a 7 × 7 board, the drag, a click and the arrow keys,
+  the Dark mode switch, E, the title bar and a level played to the end with H. Still untested:
+  other scalings (125%, 150%), and the letter keys with the Greek layout really on (the check
+  called the key handler as Windows would).
+- On Linux the window has been checked only under Xvfb. On both systems, play a few levels with a
+  real mouse: the drag, and the arrow keys after a click, have been tried only by code that sends
+  events.
+- While the key block slides out (half a second) it is drawn over the frame of the card up to the
+  edge of the window, and then it is gone at once (since 21/12 it isn't drawn after its way out).
+  A smoother way out, such as a shorter slide or a fade, is not done: check how it looks.
 - The helpers are copies of pgliquidsort at commit 17593dc: the themes and the Dark mode switch,
   get_system_theme(), enable_dpi_awareness(), set_title_bar(), get_monitor(), get_key(),
   pick_font_family(), mix_color(), create_round_rect(), create_star(), load_progress(), the window
@@ -18,10 +26,10 @@
   made only in pgliquidsort, so the copies drift apart. The idea: one script that copies these
   helpers from one source into every pg* game, so that each game stays a single file. Not done
   yet.
-- The levels rise only from 2 to 44 moves, which is as high as the search found in 7 minutes
-  (plain 6 × 6: 44, with a wall: 32, 7 × 7: 30). Because of that the last 19 levels are plain 6 × 6
-  again, and the twists only fill the middle. Harder boards exist: a longer search, with more
-  `RUNS` and `STEPS`, may find more. The 7 × 7 boards are the least searched.
+- The levels rise from 2 to 47 moves, as high as the search of 21/12 found in 20 minutes on 3
+  processes (plain 6 × 6: 42, with a wall: 38, 7 × 7: 47). A set of blocks gives at most two levels
+  (`MOST_TIMES` in make_levels.py). Harder boards exist: a longer search, with more `RUNS` and
+  `STEPS`, may find more. Stars saved for the old levels stay with their numbers, on other boards.
 - The curve of the levels (`POWER` and `FIRST_FEWEST` in make_levels.py), the level at which each
   kind starts (`KIND_FROM`), how much newer kinds are preferred (`PREFER`) and how much the first
   levels prefer few blocks (`CALM`) are first guesses: check by playing whether the difficulty
@@ -40,20 +48,8 @@
   A board with the exit elsewhere would need a rotated board in the Game.
 - R, the arrow keys and Page Up / Page Down act at once, also in the middle of a level, and the
   moves made so far are lost.
-- To fix at home: problems found by a review on 21/12/2026. The rules are in AGENTS.md of the
-  repo sedzinfo/sedzinfo on GitHub: read it first. For each fix, add a test that fails on the old
-  code, run `python -m unittest` and `python pgslideout.py --smoke-test`, and take the item out of this
-  file.
-- Levels 85 to 100 are one puzzle: the same blocks, started from 16 places on the way out (36 to
-  44 moves), and all have 10734 positions, the whole puzzle. In all, 68 of the 100 levels share
-  their blocks with another level. Decided 21/12: a set of blocks (the same blocks and walls,
-  wherever they start) may come at most twice, and the search runs longer, up to about an hour, so
-  that the last levels stay hard (the hardest now needs 44 moves). Change the pick in
-  make_levels.py, raise `RUNS` and `STEPS`, and run it again (`WORKERS` at most 3, with `nice` on
-  Linux; today's run takes 7 minutes). Then check that the fewest moves never fall from one level
-  to the next, add a test for the rule of twice, and update the README, the screenshots and the
-  item above about 2 to 44 moves. Stars saved for the old levels stay with their numbers.
 - Since 21/12 a drag or a click ends a run of arrow keys: a drag and then an arrow press the same
-  way count 2 moves, and so do an arrow, a click elsewhere, a click back and an arrow. This was
+  way count 2 moves, and so do an arrow, a click elsewhere, a click back and an arrow. A click on
+  the Dark mode switch doesn't end the run, as the T key doesn't (also 21/12). This was
   tried only by code that sends events: check it with a real mouse. The test for a click on the
   Dark mode switch can't make a real hover either.
