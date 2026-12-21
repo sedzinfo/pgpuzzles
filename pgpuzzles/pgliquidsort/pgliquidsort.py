@@ -279,12 +279,26 @@ def get_key(event):
 
 
 def load_progress(path):
-    """Returns what the game saved in a file, or an empty dictionary if it can't be read."""
+    """Returns what the game saved in a file, or an empty dictionary if it can't be read.
+
+    A level that is not a whole number, and stars that are not whole numbers from 1 to 3 by level, are
+    left out, so that a damaged or hand-edited file can't stop the game from starting.
+    """
     try:
         progress = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return progress if isinstance(progress, dict) else {}
+    if not isinstance(progress, dict):
+        return {}
+    if type(progress.get("level")) is not int:
+        progress.pop("level", None)
+    stars = progress.get("stars")
+    if not isinstance(stars, dict):
+        progress.pop("stars", None)
+    else:
+        progress["stars"] = {key: value for key, value in stars.items()
+                             if key.isdigit() and type(value) is int and 1 <= value <= 3}
+    return progress
 
 
 @functools.lru_cache(maxsize=None)
@@ -809,7 +823,14 @@ class App:
             self.hover = hover
             self.redraw(changed)
 
+    def cancel_erase(self):
+        """Takes back the question whether to erase the progress."""
+        if self.message == TIPS["erase"]:
+            self.message = ""
+            self.draw_numbers()
+
     def on_click(self, event):
+        self.cancel_erase()
         if "switch" in self.canvas.gettags("current"):
             self.toggle_theme()
         elif self.game.won:
@@ -820,6 +841,9 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
+        # Any key but a second E, or a modifier on its way to E, takes the question back.
+        if key != "e" and not key.startswith(("shift", "control", "alt", "caps")):
+            self.cancel_erase()
         if key == "escape":
             self.root.destroy()
         elif key == "t":

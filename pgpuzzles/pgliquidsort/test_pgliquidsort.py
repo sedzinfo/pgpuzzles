@@ -5,13 +5,14 @@ import math
 import random
 import sys
 import tempfile
+import tkinter as tk
 import unittest
 from collections import Counter, deque
 from pathlib import Path
 from types import SimpleNamespace
 
 from pgliquidsort import (
-    INSIDE, LAYER, LAYERS, LEVELS_FILE, LIQUIDS, TUBE_DEPTH, TUBE_WIDTH, Game, clip_below, compute_area,
+    INSIDE, LAYER, LAYERS, LEVELS_FILE, LIQUIDS, TIPS, TUBE_DEPTH, TUBE_WIDTH, App, Game, clip_below, compute_area,
     count_runs, find_closed, find_pours, get_key, get_surface, get_tilt, is_finished, load_progress, mix_color,
     pour_liquid, read_level, read_levels, solve, turn_points,
 )
@@ -306,6 +307,78 @@ class TestProgress(unittest.TestCase):
             self.assertFalse(game.resume(other), other)
         self.assertEqual(game.tubes, ("rbb", ""))
         self.assertTrue(game.resume(board))
+
+    def test_load_progress_drops_values_of_the_wrong_type(self):
+        cases = [
+            ('{"level": 3.0}', {}),
+            ('{"level": "3"}', {}),
+            ('{"level": true}', {}),
+            ('{"stars": []}', {}),
+            ('{"stars": "abc"}', {}),
+            ('{"stars": null}', {}),
+            ('{"level": 3, "stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "5": "2", "x": 2, "6": true, "7": 1}}',
+             {"level": 3, "stars": {"1": 3, "7": 1}}),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for text, expected in cases:
+                path.write_text(text, encoding="utf-8")
+                self.assertEqual(load_progress(path), expected, text)
+
+    def test_app_starts_with_a_damaged_progress_file(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for text in ('{"level": 3.0, "stars": []}', '{"level": 2, "board": 5, "stars": {"1": "x"}}'):
+                path.write_text(text, encoding="utf-8")
+                App(tk.Toplevel(root), path)
+
+
+class TestErase(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.app = App(self.root, Path(self.folder.name) / "progress.json")
+        self.app.progress["stars"] = {"1": 3}
+
+    def press(self, key):
+        self.app.on_key(SimpleNamespace(keysym=key, keycode=0))
+
+    def test_two_e_in_a_row_erase_the_stars(self):
+        self.press("e")
+        self.assertEqual(self.app.message, TIPS["erase"])
+        self.press("e")
+        self.assertNotIn("stars", self.app.progress)
+
+    def test_any_other_key_takes_the_question_back(self):
+        for other in ("t", "l", "h", "u", "right", "x"):
+            self.press("e")
+            self.press(other)
+            self.assertNotEqual(self.app.message, TIPS["erase"], other)
+            self.press("e")
+            self.assertIn("stars", self.app.progress, other)
+            self.press("x")
+
+    def test_shift_before_e_keeps_the_question(self):
+        self.press("e")
+        self.press("Shift_L")
+        self.press("E")
+        self.assertNotIn("stars", self.app.progress)
+
+    def test_a_click_takes_the_question_back(self):
+        self.press("e")
+        self.app.on_click(SimpleNamespace(x=1, y=1))
+        self.press("e")
+        self.assertIn("stars", self.app.progress)
 
 
 if __name__ == "__main__":
