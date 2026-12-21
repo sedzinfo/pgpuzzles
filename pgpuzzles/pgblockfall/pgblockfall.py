@@ -209,6 +209,17 @@ def get_monitor(root):
     return monitors[0] if monitors else whole
 
 
+def get_key(event):
+    """Returns the name of the key that was pressed, such as "p" or "left".
+
+    Windows numbers the letter keys by their Latin letters in every keyboard layout, so P also works
+    while the key types another letter, as with a Greek layout.
+    """
+    if sys.platform == "win32" and ord("A") <= event.keycode <= ord("Z"):
+        return chr(event.keycode).lower()
+    return event.keysym.lower()
+
+
 class Piece:
     """A falling piece: its kind, its cells in its box and the position of the box."""
 
@@ -475,7 +486,7 @@ class App:
 
     def on_key(self, event):
         g = self.game
-        key = event.keysym.lower()
+        key = get_key(event)
         if key == "escape":
             self.root.destroy()
             return
@@ -789,7 +800,7 @@ def run_smoke_test(root, app):
 
     def press(count=0):
         if count < 240:
-            app.on_key(SimpleNamespace(keysym=keys[count % len(keys)]))
+            app.on_key(SimpleNamespace(keysym=keys[count % len(keys)], keycode=0))
             root.after(10, press, count + 1)
         else:
             root.destroy()

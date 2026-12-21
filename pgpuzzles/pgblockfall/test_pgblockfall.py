@@ -1,8 +1,10 @@
 """Tests of the game rules. Run them with `python -m unittest` in this folder."""
 
+import sys
 import unittest
+from types import SimpleNamespace
 
-from pgblockfall import COLS, ROWS, Game, Piece, mix_color
+from pgblockfall import COLS, ROWS, Game, Piece, get_key, mix_color
 
 
 class TestGame(unittest.TestCase):
@@ -76,6 +78,18 @@ class TestGame(unittest.TestCase):
                 break
             game.hard_drop()
         self.assertTrue(game.over)
+
+
+class TestKeys(unittest.TestCase):
+    def test_keys_are_named_in_lowercase(self):
+        self.assertEqual(get_key(SimpleNamespace(keysym="Left", keycode=37)), "left")
+        self.assertEqual(get_key(SimpleNamespace(keysym="Shift_L", keycode=16)), "shift_l")
+        self.assertEqual(get_key(SimpleNamespace(keysym="P", keycode=80)), "p")
+
+    @unittest.skipUnless(sys.platform == "win32", "only Windows numbers the letter keys by their Latin letters")
+    def test_letter_keys_work_with_a_greek_layout(self):
+        for keysym, keycode, key in (("Greek_tau", 84, "t"), ("Greek_pi", 80, "p"), ("Greek_psi", 67, "c")):
+            self.assertEqual(get_key(SimpleNamespace(keysym=keysym, keycode=keycode)), key)
 
 
 if __name__ == "__main__":
