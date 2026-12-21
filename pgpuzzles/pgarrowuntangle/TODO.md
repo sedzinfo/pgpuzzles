@@ -13,3 +13,9 @@
   boards would need a larger window or smaller cells.
 - The hard boards are about 25 to 30% empty: the cells in front of the heads have to stay clear,
   and no arrow fits in some of the other gaps.
+- Ten games each keep their own copy of the same helpers: pgarrowuntangle, pgblockfall,
+  pgliquidsort, pgpipeconnect and the six new ones (pgslideout, pgnonogram, pgbridges, pglaser,
+  pgminefield, pgslidetiles). The new ones copied them from pgliquidsort at commit 17593dc. Here toggle_theme() differs from pgliquidsort's, and get_key() and load_progress() are missing.
+  The TODO.md files of the older games already list fixes that were made only in pgliquidsort, so
+  the copies drift apart. The idea: one script that copies these helpers from one source into every
+  pg* game, so that each game stays a single file. Not done yet.
