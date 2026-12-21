@@ -331,6 +331,22 @@ class TestProgress(unittest.TestCase):
             path.write_text("[1]", encoding="utf-8")
             self.assertEqual(load_progress(path), {})
 
+    def test_wrong_types_in_the_progress_file_are_left_out(self):
+        cases = [
+            ({"level": 2.5}, {}),
+            ({"level": "3"}, {}),
+            ({"level": True}, {}),
+            ({"level": 7, "stars": [1, 2]}, {"level": 7}),
+            ({"stars": "abc"}, {}),
+            ({"stars": None}, {}),
+            ({"stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "x": 1, "5": True, "6": "2", "7": 2}}, {"stars": {"1": 3, "7": 2}}),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for saved, expected in cases:
+                path.write_text(json.dumps(saved), encoding="utf-8")
+                self.assertEqual(load_progress(path), expected, saved)
+
     def test_level_goes_on_from_a_saved_board(self):
         game = Game(level=45, levels=LEVEL_LIST)
         game.slide(game.tiles.index(game.hint()))
@@ -355,6 +371,39 @@ class TestProgress(unittest.TestCase):
 
     def test_mix_color(self):
         self.assertEqual(mix_color("#000000", "#ffffff", 0.5), "#808080")
+
+
+
+class TestEraseQuestion(unittest.TestCase):
+    def make_app(self):
+        """Returns an App on a window that is never shown, and the places where it saves."""
+        import tkinter
+        from pgslidetiles import TIPS, App
+        try:
+            root = tkinter.Tk()
+        except tkinter.TclError:
+            self.skipTest("no display")
+        root.withdraw()
+        self.addCleanup(root.destroy)
+        return App(root, None), TIPS
+
+    def test_anything_but_a_second_e_cancels_the_question(self):
+        app, tips = self.make_app()
+        press = lambda key: app.on_key(SimpleNamespace(keysym=key, keycode=0))
+        for other in (lambda: press("t"), lambda: press("h"), lambda: press("left"), lambda: app.on_click(SimpleNamespace(x=0, y=0))):
+            app.progress["stars"] = {"1": 3}
+            press("e")
+            self.assertEqual(app.message, tips["erase"])
+            other()
+            self.assertNotEqual(app.message, tips["erase"])
+            # The next E starts a new question: it doesn't erase.
+            press("e")
+            self.assertEqual(app.message, tips["erase"])
+            self.assertEqual(app.progress["stars"], {"1": 3})
+            press("x")
+        press("e")
+        press("e")
+        self.assertNotIn("stars", app.progress)
 
 
 if __name__ == "__main__":

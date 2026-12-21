@@ -4,7 +4,8 @@
   mode switch, get_system_theme(), enable_dpi_awareness(), set_title_bar(), get_monitor(),
   get_key(), pick_font_family(), create_round_rect(), create_star(), mix_color(), load_progress(),
   the Controls card and run_smoke_test() (changed to play this game). A later fix in pgliquidsort
-  can be copied over from there.
+  can be copied over from there. load_progress() here is newer than pgliquidsort's (since 21/12): it
+  drops a level or stars of the wrong type.
 - Ten games each keep their own copy of the same helpers: pgarrowuntangle, pgblockfall,
   pgliquidsort, pgpipeconnect and the six new ones (pgslideout, pgnonogram, pgbridges, pglaser,
   pgminefield, pgslidetiles). The TODO.md files of the older games already list fixes that were
