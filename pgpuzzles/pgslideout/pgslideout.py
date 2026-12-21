@@ -832,7 +832,7 @@ class App:
             color = mix_color(color, "#ffffff", 0.15)
         radius = 12 * u
         create_round_rect(c, x0, y0 + 4 * u, x1, y1 + 4 * u, radius, fill=mix_color(color, k["board"], 0.65), outline="", tags="blocks")
-        edge = k["accent"] if chosen else mix_color(color, "#000000", 0.3)
+        edge = k["text"] if chosen else mix_color(color, "#000000", 0.3)
         create_round_rect(c, x0, y0, x1, y1, radius, fill=color, outline=edge, width=3 * u if chosen else 1.5 * u, tags="blocks")
         create_round_rect(
             c, x0 + 5 * u, y0 + 4 * u, x1 - 5 * u, y0 + 4 * u + (y1 - y0) * 0.22, 4 * u,
