@@ -182,6 +182,7 @@ class TestLevels(unittest.TestCase):
             self.assertFalse(any(map(is_finished, level.tubes)), number)
 
     def test_every_level_can_be_solved(self):
+        game = Game(levels=LEVELS)
         for number, level in enumerate(LEVELS, 1):
             pours = solve(level.tubes, level.locks)
             self.assertIsNotNone(pours, number)
@@ -189,6 +190,11 @@ class TestLevels(unittest.TestCase):
             # Each pour joins two runs of a color at most.
             needed = sum(map(count_runs, level.tubes)) - len(set("".join(level.tubes)))
             self.assertGreaterEqual(level.fewest, needed, number)
+            # The pours clear the level by the rules of the game too, not only by those of the solver.
+            game.start(number)
+            for pour in pours:
+                self.assertIsNotNone(game.pour(*pour), (number, pour))
+            self.assertTrue(game.won, number)
 
     def test_fewest_pours_are_right(self):
         for number in (*range(1, 14), 22, 33, 64):
