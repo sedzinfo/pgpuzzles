@@ -1,0 +1,7 @@
+.RData
+.Rhistory
+__pycache__/
+# PyInstaller output (the executable is built by the workflow)
+build/
+dist/
+*.spec
