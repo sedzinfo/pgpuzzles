@@ -1,8 +1,9 @@
 # TODO
 
 - The workflow build-exe.yml has not run yet: check its first run after the first push. It packs
-  levels.txt into the executable (`--add-data`), as pgliquidsort's does. Nothing has been tried
-  on Windows.
+  levels.txt into the executable (`--add-data`), as pgliquidsort's does. The .exe has not been
+  tried yet. The game runs on Windows 11 from Python (checked 21/12), but only at 100% scaling on
+  a 2560 × 1440 screen: try it once at 125% or 150%.
 - On Linux the window has been checked only under Xvfb, never on a real desktop: play a level
   there once, and check the drag with a real mouse, and the right button on a Mac (button 2).
 - The difficulty of a level is an estimate (`compute_difficulty()` in make_levels.py): check it
@@ -37,4 +38,7 @@
   the copies drift apart. The idea: one script that copies these helpers from one source into every
   pg* game, so that each game stays a single file. Not done yet.
 - Since 21/12 a second mouse button during a stroke is ignored, and E on a cleared level shows its
-  question. Both were tested only with stand-ins for the window: try them with a real mouse.
+  question. On Windows both work in the real window with Tk's own events, as do the drag and the
+  right button, but no one has tried them with a real mouse yet: try them once.
+- The Greek keyboard layout was tried only by calling the key handler with the keycodes that
+  Windows sends (21/12): press T, M, E and H once with the Greek layout on.
