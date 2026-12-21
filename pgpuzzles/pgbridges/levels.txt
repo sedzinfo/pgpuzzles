@@ -2,8 +2,8 @@
 #
 #   the fewest moves that clear it, its difficulty, and its board
 #
-# A move is one drag that builds a bridge, or one click that removes bridges, so a double bridge takes
-# two moves. The difficulty is a number from the solver: how many steps need deeper reasoning
+# A move is one drag that builds a bridge, or one click or third drag that removes the bridges of a
+# link, so a double bridge takes two moves to build and one to remove. The difficulty is a number from the solver: how many steps need deeper reasoning
 # (trying one bridge to see that it leads nowhere) plus 5 for each guess it needs. It is an estimate.
 #
 # The board is its rows, joined by /. A . is empty water, and a digit from 1 to 8 is an island with

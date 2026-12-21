@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from pgbridges import (
     ALL, DIRECTIONS, HIGH, LEVELS_FILE, LOW, MOST_COLUMNS, MOST_ROWS, STAR_LIMITS, Game, count_bridges,
-    find_hint, find_solutions, get_key, is_connected, is_valid, load_progress, make_net, propagate, rate_level,
+    App, TIPS, find_hint, find_solutions, get_key, is_connected, is_valid, load_progress, make_net, propagate, rate_level,
     read_level, read_levels, reduce_by_logic,
 )
 from make_levels import (
@@ -208,6 +208,87 @@ class TestSaving(unittest.TestCase):
         self.assertEqual(crossing, [0, 1])
         self.assertFalse(is_valid(net, (1, 1)))
         self.assertFalse(is_valid(get_net("1.1"), (2,)))
+
+
+class TestDamagedFiles(unittest.TestCase):
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            path.write_text(text, encoding="utf-8")
+            return load_progress(path)
+
+    def test_a_level_that_is_not_a_whole_number_is_left_out(self):
+        for text in ('{"level": 2.5}', '{"level": true}', '{"level": "3"}', '{"level": null}', '{"level": [1]}'):
+            self.assertNotIn("level", self.read(text), text)
+        self.assertEqual(self.read('{"level": 4}')["level"], 4)
+
+    def test_stars_that_are_not_a_dictionary_are_left_out(self):
+        for text in ('{"stars": 3}', '{"stars": [1, 2]}', '{"stars": "x"}', '{"stars": null}'):
+            self.assertNotIn("stars", self.read(text), text)
+
+    def test_only_whole_stars_from_1_to_3_by_level_are_kept(self):
+        stars = self.read('{"stars": {"1": 3, "2": 2.5, "x": 1, "3": true, "4": 0, "5": 4, "6": "2", "7": 1}}')["stars"]
+        self.assertEqual(stars, {"1": 3, "7": 1})
+
+    def test_the_app_starts_with_a_damaged_file(self):
+        for text in ('{"level": 2.5, "stars": 3}', '{"level": true}', '{"stars": {"1": 1e999}}'):
+            progress = self.read(text)
+            level = progress.get("level")
+            self.assertTrue(level is None or level in range(1, 101))
+            self.assertIsInstance(progress.get("stars", {}), dict)
+
+    def test_a_damaged_board_does_not_fit_and_does_not_crash(self):
+        game = make_game(RING)
+        board = game.get_board()
+        for moves in (float("inf"), float("nan"), 1.5, -1, "3", None, [1]):
+            self.assertFalse(game.resume({**board, "moves": moves}), moves)
+        for bad in ("text", 5, [1, 2], {**board, "counts": None}, {**board, "history": 3}, {**board, "history": [None]},
+                    {**board, "hinted": [[1.5, 0, 0, 0]]}, {**board, "counts": [float("inf")] * 4}):
+            self.assertFalse(game.resume(bad), bad)
+        self.assertEqual(game.moves, 0)
+        self.assertTrue(game.resume({**board, "moves": 4}))
+
+
+class TestEraseQuestion(unittest.TestCase):
+    """The E key asks first. Any other key or click takes the question back."""
+
+    def make_app(self):
+        app = SimpleNamespace(message="", erased=0, themes=0, drawn=0, game=make_game(RING), hint=None)
+        app.cancel_erase = lambda: App.cancel_erase(app)
+        app.draw_numbers = lambda: setattr(app, "drawn", app.drawn + 1)
+        app.erase_progress = lambda: setattr(app, "erased", app.erased + 1)
+        app.toggle_theme = lambda: setattr(app, "themes", app.themes + 1)
+        app.draw = app.draw_board = app.show_hint = app.save_board = lambda: None
+        app.open_level = lambda level=None: None
+        app.canvas = SimpleNamespace(gettags=lambda tag: ("switch",))
+        return app
+
+    def press(self, app, name):
+        App.on_key(app, SimpleNamespace(keysym=name, keycode=0))
+
+    def test_two_e_erase(self):
+        app = self.make_app()
+        self.press(app, "e")
+        self.assertEqual(app.message, TIPS["erase"])
+        self.press(app, "e")
+        self.assertEqual(app.erased, 1)
+
+    def test_another_key_takes_the_question_back(self):
+        for name in ("t", "h", "u", "left", "r", "x"):
+            app = self.make_app()
+            self.press(app, "e")
+            self.press(app, name)
+            self.assertNotEqual(app.message, TIPS["erase"], name)
+            self.press(app, "e")
+            self.assertEqual(app.erased, 0, name)
+
+    def test_a_click_takes_the_question_back(self):
+        app = self.make_app()
+        self.press(app, "e")
+        App.on_press(app, SimpleNamespace(x=0, y=0))
+        self.assertEqual(app.themes, 1)
+        self.press(app, "e")
+        self.assertEqual(app.erased, 0)
 
 
 class TestSolver(unittest.TestCase):

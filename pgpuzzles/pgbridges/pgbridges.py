@@ -257,12 +257,26 @@ def get_key(event):
 
 
 def load_progress(path):
-    """Returns what the game saved in a file, or an empty dictionary if it can't be read."""
+    """Returns what the game saved in a file, or an empty dictionary if it can't be read.
+
+    A level that is not a whole number, and stars that are not whole numbers from 1 to 3 by level, are
+    left out, so that a damaged or hand-edited file can't stop the game from starting.
+    """
     try:
         progress = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return progress if isinstance(progress, dict) else {}
+    if not isinstance(progress, dict):
+        return {}
+    if type(progress.get("level")) is not int:
+        progress.pop("level", None)
+    stars = progress.get("stars")
+    if not isinstance(stars, dict):
+        progress.pop("stars", None)
+    else:
+        progress["stars"] = {key: value for key, value in stars.items()
+                             if key.isdigit() and type(value) is int and 1 <= value <= 3}
+    return progress
 
 
 
@@ -569,11 +583,11 @@ class Game:
             counts = tuple(board["counts"])
             history = [tuple(position) for position in board["history"]]
             hinted = {tuple(position) for position in board["hinted"]}
-            moves = int(board["moves"])
-            fits = board["start"] == self.key and all(
+            moves = board["moves"]
+            fits = type(moves) is int and moves >= 0 and board["start"] == self.key and all(
                 is_valid(self.net, position) for position in [counts, *history, *hinted]
             )
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, OverflowError):
             return False
         if not fits:
             return False
@@ -855,8 +869,15 @@ class App:
             self.hover = (island, link)
             self.draw_board()
 
+    def cancel_erase(self):
+        """Takes back the question of the E key: anything but a second E cancels it."""
+        if self.message == TIPS["erase"]:
+            self.message = ""
+            self.draw_numbers()
+
     def on_press(self, event):
         g = self.game
+        self.cancel_erase()
         self.drag = self.press = None
         if "switch" in self.canvas.gettags("current"):
             # The switch takes the click: it is not a click on the board as well.
@@ -892,6 +913,8 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
+        if key != "e":
+            self.cancel_erase()
         if key == "escape":
             self.root.destroy()
         elif key == "t":

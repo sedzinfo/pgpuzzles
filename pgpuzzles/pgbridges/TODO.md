@@ -23,8 +23,10 @@
 - The helpers are copies of pgliquidsort at commit 17593dc, so that a later fix there can be copied
   over: the themes and the Dark mode switch, `get_system_theme()`, `enable_dpi_awareness()`,
   `set_title_bar()`, `get_monitor()`, `get_key()`, `pick_font_family()`, `create_round_rect()`,
-  `create_star()`, `load_progress()`, `mix_color()`, the Controls card, the layout of the window and
+  `create_star()`, `mix_color()`, the Controls card, the layout of the window and
   `run_smoke_test()` (this one changed to play with drags).
+- `load_progress()` here is newer than the copy in pgliquidsort (since 21/12): it drops a level or stars
+  of the wrong type, so that a damaged file can't stop the start. Copy it back to the other games.
 - Ten games each keep their own copy of the same helpers: pgarrowuntangle, pgblockfall,
   pgliquidsort, pgpipeconnect and the six new ones (pgslideout, pgnonogram, pgbridges, pglaser,
   pgminefield, pgslidetiles). The TODO.md files of the older games already list fixes that were made

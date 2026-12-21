@@ -34,12 +34,13 @@ An island that has its number takes no more bridges: remove one first. H shows t
 you can be sure of from the bridges so far, and if one of yours can't be right, it shows that one
 to remove. H also works in the middle of a level.
 
-A level starts with three stars. One goes out when you make more than 1.2 times the fewest moves
-possible, one more at 1.6 times, and one for each hint. The last star always stays. A move is a drag
-that builds a bridge or a click that removes bridges, so a double bridge takes two moves, and moves
-that you take back still count: a mistake costs the moves that it takes to put right. The fewest
-moves are the bridges of the solution. The number after the slash is how many moves you can make
-before the next star goes out. Asking for a hint again in the same position is free.
+A level starts with three stars. One goes out when you make more moves than 1.2 times the fewest
+possible, rounded up, one more beyond 1.6 times, rounded up, and one for each hint. The last star
+always stays. A move is a drag that builds a bridge, or a click or a third drag that removes the
+bridges of a link, so a double bridge takes two moves to build and one to remove. Moves that you take
+back still count: a mistake costs the moves that it takes to put right. The fewest moves are the
+bridges of the solution. The number after the slash is how many moves you can make before the next
+star goes out. Asking for a hint again in the same position is free.
 
 The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
 Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
