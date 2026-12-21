@@ -3,12 +3,13 @@
 import json
 import sys
 import tempfile
+import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
 from pgminefield import (
-    LEVELS_FILE, LIVES, Game, Solver, count_mines, get_key, get_neighbors, load_progress, open_area, read_level,
+    LEVELS_FILE, LIVES, TIPS, App, Game, Solver, count_mines, get_key, get_neighbors, load_progress, open_area, read_level,
     read_levels, solve_board,
 )
 from make_levels import LEVELS, measure
@@ -109,6 +110,16 @@ class TestRules(unittest.TestCase):
         game.open(4)
         self.assertTrue(game.won)
         self.assertIsNone(game.open(2))
+
+    def test_cleared_level_flags_the_mines_that_are_left(self):
+        game = make_game(*WALL)
+        game.open(7)
+        game.flag(2)
+        self.assertEqual(game.mines_left, 3)
+        game.open(4)
+        self.assertTrue(game.won)
+        self.assertEqual(game.flags, WALL_MINES - {7})
+        self.assertEqual(game.mines_left, 0)
 
     def test_stars_go_out_with_mines_hit_and_hints_but_one_stays(self):
         game = make_game(*WALL)
@@ -284,6 +295,10 @@ class TestLevels(unittest.TestCase):
         self.assertGreater(last.width * last.height, 250)
         self.assertLess(len(first.mines) / (first.width * first.height), len(last.mines) / (last.width * last.height))
 
+    def test_no_level_is_won_at_its_start(self):
+        for number in range(1, len(LEVEL_LIST) + 1):
+            self.assertFalse(Game(number).won, number)
+
     def test_later_levels_need_several_numbers_at_once(self):
         self.assertEqual(LEVEL_LIST[0].multi, 0)
         self.assertGreater(LEVEL_LIST[-1].multi, 5)
@@ -336,6 +351,132 @@ class TestProgress(unittest.TestCase):
         for other in wrong:
             self.assertFalse(game.resume(other), other)
         self.assertTrue(game.resume(board))
+
+    def test_load_progress_drops_values_of_the_wrong_type(self):
+        cases = [
+            ('{"level": 3.0}', {}),
+            ('{"level": "3"}', {}),
+            ('{"level": true}', {}),
+            ('{"stars": []}', {}),
+            ('{"stars": "abc"}', {}),
+            ('{"stars": null}', {}),
+            ('{"level": 3, "stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "5": "2", "x": 2, "6": true, "7": 1}}',
+             {"level": 3, "stars": {"1": 3, "7": 1}}),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for text, expected in cases:
+                path.write_text(text, encoding="utf-8")
+                self.assertEqual(load_progress(path), expected, text)
+
+    def test_app_starts_with_a_damaged_progress_file(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for text in ('{"level": 3.0, "stars": []}', '{"level": 2, "board": 5, "stars": {"1": "x"}}'):
+                path.write_text(text, encoding="utf-8")
+                App(tk.Toplevel(root), path)
+
+
+class TestErase(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.app = App(self.root, Path(self.folder.name) / "progress.json")
+        self.app.progress["stars"] = {"1": 3}
+
+    def press(self, key):
+        self.app.on_key(SimpleNamespace(keysym=key, keycode=0))
+
+    def test_two_e_in_a_row_erase_the_stars(self):
+        self.press("e")
+        self.assertEqual(self.app.message, TIPS["erase"])
+        self.press("e")
+        self.assertNotIn("stars", self.app.progress)
+
+    def test_any_other_key_takes_the_question_back(self):
+        for other in ("t", "h", "right", "x"):
+            self.press("e")
+            self.press(other)
+            self.assertNotEqual(self.app.message, TIPS["erase"], other)
+            self.press("e")
+            self.assertIn("stars", self.app.progress, other)
+            self.press("x")
+
+    def test_shift_before_e_keeps_the_question(self):
+        self.press("e")
+        self.press("Shift_L")
+        self.press("E")
+        self.assertNotIn("stars", self.app.progress)
+
+    def test_a_click_takes_the_question_back(self):
+        for click in (self.app.on_click, self.app.on_flag):
+            self.press("e")
+            click(SimpleNamespace(x=1, y=1))
+            self.press("e")
+            self.assertIn("stars", self.app.progress, click.__name__)
+            self.press("x")
+
+
+class TestClearedLevel(unittest.TestCase):
+    def test_the_flags_of_a_cleared_level_are_drawn(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        app = App(root, Path(folder.name) / "progress.json")
+        app.open_level(5)
+        drawn = set()
+        redraw = app.redraw
+        app.redraw = lambda indexes, now=None: (drawn.update(indexes), redraw(indexes, now))
+        g = app.game
+        for cell in range(g.width * g.height):
+            if cell not in g.mines and cell not in g.opened:
+                app.open_cell(cell)
+        self.assertTrue(g.won)
+        self.assertLessEqual(set(g.mines), drawn)
+        for mine in g.mines:
+            self.assertIn(("flag", mine), app.events)
+
+
+class TestPointer(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.app = App(self.root, Path(self.folder.name) / "progress.json")
+
+    def test_f_flags_nothing_after_the_pointer_left_the_window(self):
+        app = self.app
+        app.open_level(5)
+        g = app.game
+        cell = next(cell for cell in range(g.width * g.height) if cell not in g.opened)
+        left, top, right, bottom = app.get_box(cell)
+        app.on_move(SimpleNamespace(x=(left + right) / 2, y=(top + bottom) / 2))
+        self.assertEqual(app.hover, cell)
+        # Tk doesn't send a made-up Leave event to a window that isn't on the screen, so the
+        # test checks that the event is bound and calls the handler itself.
+        self.assertTrue(app.canvas.bind("<Leave>"))
+        app.on_leave(SimpleNamespace(x=-1, y=-1))
+        app.on_key(SimpleNamespace(keysym="f", keycode=0))
+        self.assertIsNone(app.hover)
+        self.assertNotIn(cell, g.flags)
 
 
 if __name__ == "__main__":

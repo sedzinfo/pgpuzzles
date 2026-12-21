@@ -259,12 +259,26 @@ def get_key(event):
 
 
 def load_progress(path):
-    """Returns what the game saved in a file, or an empty dictionary if it can't be read."""
+    """Returns what the game saved in a file, or an empty dictionary if it can't be read.
+
+    A level that is not a whole number, and stars that are not whole numbers from 1 to 3 by level, are
+    left out, so that a damaged or hand-edited file can't stop the game from starting.
+    """
     try:
         progress = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return progress if isinstance(progress, dict) else {}
+    if not isinstance(progress, dict):
+        return {}
+    if type(progress.get("level")) is not int:
+        progress.pop("level", None)
+    stars = progress.get("stars")
+    if not isinstance(stars, dict):
+        progress.pop("stars", None)
+    else:
+        progress["stars"] = {key: value for key, value in stars.items()
+                             if key.isdigit() and type(value) is int and 1 <= value <= 3}
+    return progress
 
 
 
@@ -656,7 +670,8 @@ class Game:
         """Opens a cell. Returns what happened, or None if the rules don't allow it.
 
         A mine costs a life and stays shown. A safe cell opens, and a 0 opens the cells around it too,
-        in the order of a flood, as cells.
+        in the order of a flood, as cells. When the last safe cell opens, the mines that are left get
+        their flags.
         """
         if self.won or self.lost or cell in self.opened or cell in self.hits or cell in self.flags:
             return None
@@ -666,6 +681,8 @@ class Game:
         area = open_area(self.neighbors, self.numbers, self.opened, cell)
         self.opened.update(area)
         self.flags.difference_update(area)
+        if self.won:
+            self.flags = set(self.mines) - set(self.hits)
         return SimpleNamespace(cell=cell, opened=area, hit=False)
 
     def flag(self, cell):
@@ -765,6 +782,7 @@ class App:
         for button in ("<Button-3>", "<Button-2>", "<Control-Button-1>"):
             self.canvas.bind(button, self.on_flag)
         self.canvas.bind("<Motion>", self.on_move)
+        self.canvas.bind("<Leave>", self.on_leave)
         root.bind("<Key>", self.on_key)
         self.reset_board()
         self.apply_theme()
@@ -892,8 +910,25 @@ class App:
             self.hover = hover
             self.redraw(changed)
 
+    def on_leave(self, event):
+        """Takes the light off the cell when the pointer leaves the window, so that F flags nothing.
+
+        A quick move can leave the window without a Motion event outside the cells.
+        """
+        if self.hover is not None:
+            changed = {self.hover}
+            self.hover = None
+            self.redraw(changed)
+
+    def cancel_erase(self):
+        """Takes back the question whether to erase the progress."""
+        if self.message == TIPS["erase"]:
+            self.message = ""
+            self.draw_numbers()
+
     def on_click(self, event):
         g = self.game
+        self.cancel_erase()
         if "switch" in self.canvas.gettags("current"):
             self.toggle_theme()
         elif g.won:
@@ -906,6 +941,7 @@ class App:
                 self.open_cell(cell)
 
     def on_flag(self, event):
+        self.cancel_erase()
         cell = self.get_cell(event.x, event.y)
         if cell is not None and not self.game.won and not self.game.lost:
             self.flag_cell(cell)
@@ -913,6 +949,9 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
+        # Any key but a second E, or a modifier on its way to E, takes the question back.
+        if key != "e" and not key.startswith(("shift", "control", "alt", "caps")):
+            self.cancel_erase()
         if key == "escape":
             self.root.destroy()
         elif key == "t":
@@ -960,6 +999,7 @@ class App:
             self.draw_numbers()
             self.animate()
             return
+        flags = set(g.flags)
         result = g.open(cell)
         if result is None:
             return
@@ -973,13 +1013,17 @@ class App:
         if result.hit:
             self.events["boom", cell] = now
             self.message = TIPS["hit"] if not g.lost else ""
+        # A cleared level flags the mines that are left: they go up as a flag does.
+        added = g.flags - flags
+        for place in added:
+            self.events["flag", place] = now
         self.save_board()
         if g.won:
             best = dict(self.progress.get("stars", {}))
             level = str(g.level)
             best[level] = max(g.stars, best.get(level, 0))
             self.remember(stars=best)
-        self.redraw(set(result.opened) | {cell} | self.get_marked())
+        self.redraw(set(result.opened) | {cell} | added | self.get_marked())
         self.draw_numbers()
         self.animate()
 

@@ -3,7 +3,7 @@
 Mines hide under some cells of a grid. Click a cell to open it: it shows how many of the 8 cells
 around it hold a mine, and a 0 opens the cells around it too. Right click, or press F with the
 mouse over the cell, to put a flag where you are sure of a mine. Open every cell without a mine to
-clear the level.
+clear the level: the mines you didn't flag then get their flags.
 
 Every level can be solved by logic alone, without ever having to guess. Each level starts with a
 safe opening, the same for every player, and a solver that makes only sure deductions clears it

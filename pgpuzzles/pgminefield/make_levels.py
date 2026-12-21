@@ -23,6 +23,9 @@ BOARDS = 40
 # Level 1 takes the board this far along from the easiest to the hardest of its boards, and level 100
 # the hardest.
 FIRST_SHARE = 0.1
+# More boards of the size of level 1. A board that its opening clears alone (difficulty 0) would be won
+# before the first click: it is left out, and the easiest of these that needs a deduction comes instead.
+SPARES = 100
 
 # How often a board that the solver can't clear is mended before it is given up.
 MENDS = 300
@@ -90,15 +93,25 @@ def make_board(job):
     return None
 
 
-def pick_boards(boards):
+def pick_boards(boards, spares):
     """Returns the boards sorted by difficulty: for each level one of its boards, the easier the
-    earlier the level, from about the easiest at level 1 to the hardest at level 100."""
+    earlier the level, from about the easiest at level 1 to the hardest at level 100.
+
+    A pick that its opening clears alone (difficulty 0) is replaced by the easiest of the spares that
+    needs a deduction. The other picks don't change, so that the levels already played stay as they are.
+    """
     picked = []
     for level in range(1, LEVELS + 1):
         found = sorted(boards[level], key=lambda board: (board.difficulty, board.multi))
         share = FIRST_SHARE + (1 - FIRST_SHARE) * (level - 1) / (LEVELS - 1)
         picked.append(found[round(share * (len(found) - 1))])
-    return sorted(picked, key=lambda board: board.difficulty)
+    playable = [board for board in picked if board.difficulty > 0]
+    easiest = sorted((board for board in spares if board.difficulty > 0), key=lambda board: (board.difficulty, board.multi))
+    added = easiest[:LEVELS - len(playable)]
+    if len(added) < LEVELS - len(playable):
+        raise SystemExit("Too few spares need a deduction: raise SPARES.")
+    # The sort keeps the order of equal difficulties, so a spare comes before a pick as hard as it.
+    return sorted(added + playable, key=lambda board: board.difficulty)
 
 
 def write_level(board):
@@ -112,15 +125,17 @@ def write_level(board):
 
 def main():
     jobs = [(level, number) for level in range(1, LEVELS + 1) for number in range(BOARDS)]
+    jobs += [(1, number) for number in range(BOARDS, BOARDS + SPARES)]
     boards = {level: [] for level in range(1, LEVELS + 1)}
+    spares = []
     with ProcessPoolExecutor(min(WORKERS, 3, os.cpu_count() or 1)) as pool:
-        for (level, _), board in zip(jobs, pool.map(make_board, jobs, chunksize=4)):
+        for (level, number), board in zip(jobs, pool.map(make_board, jobs, chunksize=4)):
             if board is not None:
-                boards[level].append(board)
+                (spares if number >= BOARDS else boards[level]).append(board)
     missing = [level for level, found in boards.items() if not found]
     if missing:
         raise SystemExit(f"No board could be cleared for levels {missing}: lower the density or raise MENDS.")
-    lines = [write_level(board) for board in pick_boards(boards)]
+    lines = [write_level(board) for board in pick_boards(boards, spares)]
     with LEVELS_FILE.open("w", encoding="utf-8", newline="\n") as file:
         file.write("\n".join([HEADER, *lines, ""]))
     print(f"Wrote {len(lines)} levels to {LEVELS_FILE.name}.")
