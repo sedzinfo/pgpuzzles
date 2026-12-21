@@ -2,8 +2,10 @@
 
 - The workflow build-exe.yml has not run yet: check its first run after the first push. It packs
   levels.txt into the executable (`--add-data`), as the workflow of pgliquidsort does.
-- Not tried on Windows: the drag with the mouse, the title bar, the DPI scaling and the .exe. On Linux the game was
-  only run under Xvfb (a virtual screen), never on a real desktop: play a few levels there once.
+- Not tried on Windows: the .exe, a real mouse in a player's hands and a screen scaled above 100%.
+  With Tk's own events, the island a drag starts from keeps its ring until the mouse moves, also under
+  the card of a cleared level: check whether a real mouse does that too. On Linux the game was only run
+  under Xvfb (a virtual screen), never on a real desktop: play a few levels there once.
 - The difficulty of a level is an estimate (`rate_level()` in pgbridges.py): the deep steps plus 5 for
   each guess. It never shows how hard a board feels. Check it against how the levels feel when you
   play them. `HARDEST` and `POWER` in make_levels.py set how fast it rises, and `FEWEST_MOVES` how fast
