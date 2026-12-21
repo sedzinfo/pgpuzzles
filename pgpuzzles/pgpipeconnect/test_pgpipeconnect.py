@@ -3,13 +3,14 @@
 import random
 import sys
 import tempfile
+import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
 from make_levels import LAST_LEVELS, SHORTEST, compute_difficulty, get_ends, make_pipes
 from pgpipeconnect import (
-    LEVELS_FILE, PIPES, Game, Level, cut_pipe, find_neighbors, get_key, get_part, load_progress, mix_color,
+    LEVELS_FILE, PIPES, App, Game, Level, cut_pipe, find_neighbors, get_key, get_part, load_progress, mix_color,
     read_level, read_levels, write_level,
 )
 
@@ -344,6 +345,35 @@ class TestProgress(unittest.TestCase):
             for text, progress in (("", {}), ("[1]", {}), ('{"level": 7}', {"level": 7})):
                 path.write_text(text, encoding="utf-8")
                 self.assertEqual(load_progress(path), progress)
+
+    def test_load_progress_drops_values_of_the_wrong_type(self):
+        cases = [
+            ('{"level": 3.0}', {}),
+            ('{"level": "3"}', {}),
+            ('{"level": true}', {}),
+            ('{"stars": []}', {}),
+            ('{"stars": "abc"}', {}),
+            ('{"stars": null}', {}),
+            ('{"level": 3, "stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "5": "2", "x": 2, "6": true, "7": 1}}',
+             {"level": 3, "stars": {"1": 3, "7": 1}}),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for text, expected in cases:
+                path.write_text(text, encoding="utf-8")
+                self.assertEqual(load_progress(path), expected, text)
+
+    def test_app_starts_with_a_damaged_progress_file(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for text in ('{"level": 3.0, "stars": []}', '{"level": 2, "board": 5, "stars": {"1": "x"}}'):
+                path.write_text(text, encoding="utf-8")
+                App(tk.Toplevel(root), path)
 
 
 if __name__ == "__main__":
