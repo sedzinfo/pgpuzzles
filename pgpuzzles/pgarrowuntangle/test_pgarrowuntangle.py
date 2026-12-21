@@ -3,12 +3,14 @@
 import functools
 import random
 import statistics
+import sys
+import tkinter as tk
 import unittest
 from types import SimpleNamespace
 
 from pgarrowuntangle import (
-    HARDEST_LEVEL, LIVES, STEP, TOLERANCE, Arrow, Game, compute_difficulty, compute_effort, count_turns,
-    generate_arrows, get_level_settings, get_path_points, mix_color,
+    HARDEST_LEVEL, LIVES, STEP, TOLERANCE, App, Arrow, Game, compute_difficulty, compute_effort, count_turns,
+    generate_arrows, get_key, get_level_settings, get_path_points, mix_color,
 )
 
 SEEDS = range(5)
@@ -195,6 +197,45 @@ class TestHelpers(unittest.TestCase):
     def test_mix_color(self):
         self.assertEqual(mix_color("#000000", "#ffffff", 0), "#000000")
         self.assertEqual(mix_color("#000000", "#ffffff", 1), "#ffffff")
+
+
+class TestKeys(unittest.TestCase):
+    def test_keys_are_named_in_lowercase(self):
+        self.assertEqual(get_key(SimpleNamespace(keysym="Return", keycode=13)), "return")
+        self.assertEqual(get_key(SimpleNamespace(keysym="H", keycode=72)), "h")
+
+    @unittest.skipUnless(sys.platform == "win32", "only Windows numbers the letter keys by their Latin letters")
+    def test_letter_keys_work_with_a_greek_layout(self):
+        self.assertEqual(get_key(SimpleNamespace(keysym="Greek_eta", keycode=72)), "h")
+
+
+class TestWindow(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.app = App(self.root, theme="light")
+        self.root.update()
+
+    def click_switch(self):
+        x0, y0, x1, y1 = self.app.switch_box
+        x, y = round((x0 + x1) / 2), round((y0 + y1) / 2)
+        canvas = self.app.canvas
+        canvas.event_generate("<Motion>", x=x, y=y)
+        canvas.event_generate("<ButtonPress-1>", x=x, y=y)
+        canvas.event_generate("<ButtonRelease-1>", x=x, y=y)
+        self.root.update()
+
+    def test_click_on_the_switch_only_changes_the_theme(self):
+        self.app.game.lives = 0
+        self.click_switch()
+        self.assertEqual(self.app.theme, "dark")
+        self.assertEqual(self.app.game.lives, 0)
+        self.click_switch()
+        self.assertEqual(self.app.theme, "light")
+        self.assertEqual(self.app.game.lives, 0)
 
 
 if __name__ == "__main__":

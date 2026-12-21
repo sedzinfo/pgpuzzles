@@ -191,6 +191,17 @@ def get_monitor(root):
     return monitors[0] if monitors else whole
 
 
+def get_key(event):
+    """Returns the name of the key that was pressed, such as "h" or "return".
+
+    Windows numbers the letter keys by their Latin letters in every keyboard layout, so H also works
+    while the key types another letter, as with a Greek layout.
+    """
+    if sys.platform == "win32" and ord("A") <= event.keycode <= ord("Z"):
+        return chr(event.keycode).lower()
+    return event.keysym.lower()
+
+
 def get_level_settings(level):
     """Returns the board size of a level and the difficulty it aims for."""
     size = min(SMALLEST + level - 1, LARGEST)
@@ -553,7 +564,6 @@ class App:
             root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
         )
         self.canvas.pack()
-        self.canvas.tag_bind("switch", "<Button-1>", lambda event: self.toggle_theme())
         self.canvas.bind("<Button-1>", self.on_click)
         self.canvas.bind("<Motion>", self.on_move)
         root.bind("<Key>", self.on_key)
@@ -642,8 +652,9 @@ class App:
     def on_click(self, event):
         g = self.game
         if "switch" in self.canvas.gettags("current"):
-            return
-        if g.over:
+            # The switch is not part of the board: it must not restart or open a level.
+            self.toggle_theme()
+        elif g.over:
             self.restart()
         elif g.won:
             if not self.animations:
@@ -655,7 +666,7 @@ class App:
 
     def on_key(self, event):
         g = self.game
-        key = event.keysym.lower()
+        key = get_key(event)
         if key == "escape":
             self.root.destroy()
         elif key == "t":
@@ -948,7 +959,7 @@ def run_smoke_test(root, app):
             app.on_move(SimpleNamespace(x=x, y=y))
             app.on_click(SimpleNamespace(x=x, y=y))
             if count % 37 == 0:
-                app.on_key(SimpleNamespace(keysym=keys[(count // 37) % len(keys)]))
+                app.on_key(SimpleNamespace(keysym=keys[(count // 37) % len(keys)], keycode=0))
             root.after(10, press, count + 1)
         else:
             root.destroy()
