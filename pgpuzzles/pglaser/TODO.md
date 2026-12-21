@@ -15,12 +15,15 @@
   2 or 3.
 - The colors of the beams (amber, red, green, blue) are told apart by color and by the letters
   (key L): check them in both themes, also for color blindness.
+- Red and green beams are close for red-green color blindness, and the letters (key L) are off by
+  default. One idea: turn the letters on by default from level 62, where colors begin. Your call.
 - The turn of a mirror is animated, but the beam jumps to its new place at once.
 - The helpers copied from pgliquidsort (commit 17593dc) are: the themes and the Dark mode switch,
   get_system_theme(), enable_dpi_awareness(), set_title_bar(), get_monitor(), get_key(),
   pick_font_family(), create_round_rect(), create_star(), mix_color(), get_text_color(),
-  load_progress(), the Controls card, the star limits and run_smoke_test(). A later fix there can
-  be copied over.
+  the Controls card, the star limits and run_smoke_test(). A later fix there can
+  be copied over. load_progress() here is newer than pgliquidsort's (since 21/12): it drops a level
+  or stars of the wrong type. The copies of the other games need it too.
 - Ten games each keep their own copy of the same helpers: pgarrowuntangle, pgblockfall,
   pgliquidsort, pgpipeconnect and the six new ones (pgslideout, pgnonogram, pgbridges, pglaser,
   pgminefield, pgslidetiles). The copies in pglaser are the helpers listed above. The TODO.md files

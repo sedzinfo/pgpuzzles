@@ -26,6 +26,10 @@ BOARDS = 200
 MOST = 20000
 # How likely a beam gets a piece at a free cell, while it has some left to place.
 PLACE = 0.8
+# The levels up to this one take a board by chance among the equally easy ones.
+SAMPLED = 4
+# Which boards they take, by chance. Another number gives other first levels, and may change level 5.
+SALT = 18
 
 # The levels at which the twists begin, one at a time. Beams in color need more than one laser.
 NEW_TWISTS = {6: "fixed", 16: "dark", 28: "split", 44: "lasers", 62: "color"}
@@ -267,11 +271,16 @@ def pick_boards(results):
             board for near in range(level - 2, level + 3) for board in pool.get(near, [])
             if board.difficulty >= before and board.twists <= seen
             and (NEW_TWISTS[level] in board.twists if level in NEW_TWISTS else True)
-            and board.turning >= get_turning(level) - 2
+            and board.turning >= get_turning(level) - 2 and all(board.cells != other.cells for other in picked)
         ]
         if not fitting:
             raise SystemExit(f"No board for level {level}: raise BOARDS or lower HARDEST.")
         best = min(fitting, key=lambda board: (abs(board.difficulty - target), board.cells))
+        if level <= SAMPLED:
+            # The first levels have many boards that are equally easy: take one of them by chance,
+            # so that these levels are not the first boards in the order of their pieces.
+            ties = sorted((board for board in fitting if board.difficulty == best.difficulty), key=lambda board: board.cells)
+            best = random.Random(f"{SEED}:{level}:{SALT}").choice(ties)
         pool[best.level].remove(best)
         picked.append(best)
     return picked

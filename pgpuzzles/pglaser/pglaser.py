@@ -268,12 +268,26 @@ def get_key(event):
 
 
 def load_progress(path):
-    """Returns what the game saved in a file, or an empty dictionary if it can't be read."""
+    """Returns what the game saved in a file, or an empty dictionary if it can't be read.
+
+    A level that is not a whole number, and stars that are not whole numbers from 1 to 3 by level, are
+    left out, so that a damaged or hand-edited file can't stop the game from starting.
+    """
     try:
         progress = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return progress if isinstance(progress, dict) else {}
+    if not isinstance(progress, dict):
+        return {}
+    if type(progress.get("level")) is not int:
+        progress.pop("level", None)
+    stars = progress.get("stars")
+    if not isinstance(stars, dict):
+        progress.pop("stars", None)
+    else:
+        progress["stars"] = {key: value for key, value in stars.items()
+                             if key.isdigit() and type(value) is int and 1 <= value <= 3}
+    return progress
 
 
 def get_text_color(color):
@@ -388,6 +402,14 @@ def get_trace(cells, width):
 def is_lit(token, colors):
     """Tells whether a target is lit by beams of these colors. A target without a color takes any."""
     return (token[1:] in colors) if token[1:] else bool(colors)
+
+
+def get_lit_color(token, colors):
+    """Returns the color of the beam that lights a target, or None if the target is not lit.
+
+    A target without a color shows the first of the colors that reach it.
+    """
+    return (token[1:] or sorted(colors)[0]) if is_lit(token, colors) else None
 
 
 def is_cleared(cells, trace):
@@ -725,6 +747,7 @@ class App:
             self.draw_board()
 
     def on_click(self, event):
+        self.cancel_erase()
         if "switch" in self.canvas.gettags("current"):
             self.toggle_theme()
         elif self.game.won:
@@ -735,6 +758,8 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
+        if key != "e":
+            self.cancel_erase()
         if key == "escape":
             self.root.destroy()
         elif key == "t":
@@ -755,7 +780,7 @@ class App:
         elif key in ("left", "right"):
             self.open_level(g.level + (1 if key == "right" else -1))
         elif g.won:
-            if key in ("space", "return"):
+            if key in ("space", "return", "kp_enter"):
                 self.next_level()
         elif key in ("u", "backspace"):
             g.undo()
@@ -764,6 +789,12 @@ class App:
             self.draw()
         elif key == "h":
             self.show_hint()
+
+    def cancel_erase(self):
+        """Takes back the question about erasing the progress: anything but a second E answers no."""
+        if self.message == TIPS["erase"]:
+            self.message = ""
+            self.draw_numbers()
 
     def next_level(self):
         if not self.turns:
@@ -998,9 +1029,9 @@ class App:
         """Draws a target: rings, filled and glowing in the color of the beam when it is lit."""
         c, k, size = self.canvas, self.colors, self.cell
         wanted = token[1:] or "w"
-        if colors:
-            # A target that takes any color shows the color of a beam that reaches it.
-            shown = k["beams"][wanted if token[1:] in colors else sorted(colors)[0]]
+        lit = get_lit_color(token, colors)
+        if lit:
+            shown = k["beams"][lit]
             if k["glow"]:
                 r = size * 0.43
                 c.create_oval(x - r, y - r, x + r, y + r, fill=mix_color(shown, k["board"], 0.78), outline="", tags="board")
@@ -1014,6 +1045,14 @@ class App:
             c.create_oval(x - r, y - r, x + r, y + r, fill=k["board"], outline=ring, width=max(2, size * 0.06), tags="board")
             r = size * 0.13
             c.create_oval(x - r, y - r, x + r, y + r, fill="", outline=ring, width=max(2, size * 0.05), tags="board")
+            if colors:
+                # A beam of another color reaches it: a cross in that color shows it doesn't count.
+                d = size * 0.1
+                for sign in (-1, 1):
+                    c.create_line(
+                        x - d, y - sign * d, x + d, y + sign * d, fill=k["beams"][sorted(colors)[0]],
+                        width=max(2, size * 0.06), capstyle=tk.ROUND, tags="board",
+                    )
         if self.letters and token[1:]:
             c.create_text(x, y + size * 0.4, text=token[1:].upper(), fill=k["text"], font=self.fonts["mark"], tags="board")
 

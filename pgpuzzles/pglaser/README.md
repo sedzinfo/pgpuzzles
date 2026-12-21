@@ -37,7 +37,7 @@ python pglaser.py
 | Esc | quit |
 
 A level starts with three stars. One goes out when you make more than 1.2 times the fewest
-clicks possible, one more at 1.6 times, and one for each hint. The last star always stays. The
+clicks possible, one more at 1.6 times, and one for each hint. Asking again about the same position is free. The last star always stays. The
 number after the slash is how many clicks you can make before the next star goes out. Clicks that
 you take back still count.
 

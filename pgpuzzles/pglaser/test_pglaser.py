@@ -5,13 +5,14 @@ import json
 import random
 import sys
 import tempfile
+import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
 from make_levels import NEW_TWISTS, build, choose_twists, get_size
 from pglaser import (
-    LEVELS_FILE, STAR_LIMITS, Game, SearchLimit, get_key, get_solution, is_cleared, is_turning, load_progress,
+    LEVELS_FILE, App, get_lit_color, STAR_LIMITS, Game, SearchLimit, get_key, get_solution, is_cleared, is_turning, load_progress, normalize_token,
     read_level, read_levels, solve, trace_beams, turn_token, write_level,
 )
 
@@ -222,7 +223,80 @@ class TestRules(unittest.TestCase):
                 read_level(wrong)
 
 
+def make_app(test):
+    """Returns a window with the game, or skips the test if there is no screen to open it on."""
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        test.skipTest("no screen")
+    root.withdraw()
+    test.addCleanup(root.destroy)
+    return App(root, None)
+
+
+def press(app, keysym):
+    app.on_key(SimpleNamespace(keysym=keysym, keycode=0))
+
+
+class TestWindow(unittest.TestCase):
+    def test_keypad_enter_goes_to_the_next_level(self):
+        app = make_app(self)
+        for index, shape in get_solution(app.game.cells, app.game.width).items():
+            if app.game.cells[index][-1] != shape:
+                app.game.click(index)
+        self.assertTrue(app.game.won)
+        press(app, "KP_Enter")
+        self.assertEqual(app.game.level, 2)
+
+    def test_anything_but_a_second_e_takes_back_the_question_about_erasing(self):
+        app = make_app(self)
+        app.progress["stars"] = {"1": 2}
+        for answer in (lambda: press(app, "t"), lambda: press(app, "l"), lambda: app.on_click(SimpleNamespace(x=0, y=0))):
+            press(app, "e")
+            self.assertIn("Press E again", app.message)
+            answer()
+            press(app, "e")
+            self.assertIn("Press E again", app.message, "the second E after another action only asks again")
+            self.assertEqual(app.progress["stars"], {"1": 2})
+            app.cancel_erase()
+        press(app, "e")
+        press(app, "e")
+        self.assertNotIn("stars", app.progress)
+
+
+class TestTargets(unittest.TestCase):
+    def test_target_is_lit_only_by_a_beam_that_it_takes(self):
+        self.assertIsNone(get_lit_color("or", {"g"}))
+        self.assertIsNone(get_lit_color("o", set()))
+        self.assertEqual(get_lit_color("or", {"g", "r"}), "r")
+        self.assertEqual(get_lit_color("o", {"g"}), "g")
+
+
 class TestProgress(unittest.TestCase):
+    def test_progress_with_the_wrong_types_is_left_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            wrong = [
+                ('{"level": "7"}', {}), ('{"level": 7.5}', {}), ('{"level": true}', {}), ('{"level": null}', {}),
+                ('{"stars": [1]}', {}), ('{"stars": {"1": 2, "x": 3, "2": 5, "3": "2", "4": true, "5": 0}}', {"stars": {"1": 2}}),
+                ('{"level": 3, "theme": "dark", "stars": {"3": 1}}', {"level": 3, "theme": "dark", "stars": {"3": 1}}),
+            ]
+            for text, progress in wrong:
+                path.write_text(text, encoding="utf-8")
+                self.assertEqual(load_progress(path), progress, text)
+
+    def test_window_starts_with_a_damaged_progress_file(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no screen")
+        root.withdraw()
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            path.write_text('{"level": "7", "stars": {"1": "x"}, "theme": 5, "board": 3}', encoding="utf-8")
+            self.assertEqual(App(root, path).game.level, 1)
+
     def test_progress_file_that_cannot_be_read_is_ignored(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "progress.json"
@@ -336,6 +410,13 @@ class TestLevels(unittest.TestCase):
             self.assertLessEqual(level.width, 9, number)
             self.assertLessEqual(level.height, 7, number)
             self.assertGreaterEqual(level.width, 4, number)
+
+    def test_no_board_comes_twice(self):
+        boards = [level.cells for level in LEVELS]
+        self.assertEqual(len(set(boards)), len(boards))
+        # Nor the same board with its mirrors turned another way, which is the same puzzle.
+        pieces = [tuple(map(normalize_token, cells)) + (level.width,) for cells, level in zip(boards, LEVELS)]
+        self.assertEqual(len(set(pieces)), len(pieces))
 
     def test_levels_can_be_written_back(self):
         for line in LINES:
