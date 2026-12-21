@@ -11,10 +11,16 @@
   pgminefield, pgslidetiles). The TODO.md files of the older games already list fixes that were
   made only in pgliquidsort, so the copies drift apart. The idea: one script that copies these
   helpers from one source into every pg* game, so that each game stays a single file. Not done yet.
-- The workflow build-exe.yml has not run yet: check its first run after the first push. The game
-  has not been run on Windows, and neither has the .exe or the Greek keyboard layout.
-- The game has only been run under Xvfb, never on a real desktop: play a level on Linux once,
-  with the mouse and the arrow keys, and check the size of the window on a monitor of your own.
+- The workflow build-exe.yml has not run yet: check its first run after the first push, and run
+  the .exe on Windows once.
+- On 21/12 the game ran on Windows 11 with Python 3.13, on a monitor of 2560 by 1440 at 100%: the
+  window is 1307 by 1007 pixels and fits, no text is clipped, and the clicks, the arrow keys,
+  PgUp, PgDn, U, R, Esc, the Dark mode switch, E, the hint, the cleared card and the next level
+  work in both themes. A script made these events. Still to do: play a level with a real mouse
+  and keyboard, switch the Greek layout on for real (the check called the key handler as Windows
+  would), and check the window on a monitor at 125% or 150%.
+- On Linux the game has only been run under Xvfb, never on a real desktop: play a level there
+  once, with the mouse and the arrow keys.
 - The difficulty of a level is its fewest moves, which is exact. How hard a level feels is not: a
   board of 4 by 4 needs more moves than one of 3 by 3 to be as hard, and the first 4 by 4 level
   (23 moves) may feel easier than the last 3 by 3 level (22 moves). Check the order by playing.
@@ -29,6 +35,8 @@
   you are on it, looks for a short way back to it (at most 30,000 positions), and otherwise
   searches loosely for at most `HINT_SECONDS`. The time was measured on a busy machine: it came
   back within about 0.1 seconds for all positions tried, but a slower computer may need more.
+  On a Windows 11 PC (21/12) it took at most 0.14 seconds, 0.04 in the middle, for 18 positions
+  6 to 60 random moves off the stored way, on levels 41 to 91.
   If that search runs out of time, the hint leads toward the position nearest to the end.
 - make_levels.py takes about three minutes with 3 processes. The levels of 4 by 4 above 44 moves
   would take much longer.
