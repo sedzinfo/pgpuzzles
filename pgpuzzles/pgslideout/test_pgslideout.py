@@ -1,0 +1,303 @@
+"""Tests of the rules, the solver, the levels and the progress file. Run them with `python -m unittest` in this folder."""
+
+import json
+import math
+import random
+import sys
+import tempfile
+import unittest
+from collections import deque
+from pathlib import Path
+from types import SimpleNamespace
+
+from pgslideout import (
+    LEVELS_FILE, STAR_LIMITS, Block, Game, find_range, get_cells, get_key, is_valid, load_progress, mix_color,
+    read_board, read_level, read_levels, solve,
+)
+from make_levels import MOST_POSITIONS, write_board
+
+LEVELS = read_levels()
+LINES = [line for line in LEVELS_FILE.read_text(encoding="utf-8").splitlines() if line and line[0] != "#"]
+
+
+def make_game(*boards, fewest=10):
+    """Returns a game with these boards, written as in levels.txt but without the two numbers."""
+    return Game(levels=[read_level(f"{fewest} 1 {board}") for board in boards])
+
+
+def count_fewest_moves(size, blocks, walls):
+    """Returns the fewest moves that bring the key block to the exit, or None. It tries every slide of
+    every block, one cell at a time, without the bit tricks of solve()."""
+    start = tuple(block.start for block in blocks)
+    counts = {start: 0}
+    queue = deque([start])
+    goal = size - blocks[0].length
+    while queue:
+        position = queue.popleft()
+        if position[0] == goal:
+            return counts[position]
+        for index in range(len(blocks)):
+            low, high = find_range(size, blocks, walls, position, index)
+            for place in range(low, high + 1):
+                after = position[:index] + (place,) + position[index + 1:]
+                if after not in counts:
+                    counts[after] = counts[position] + 1
+                    queue.append(after)
+    return None
+
+
+class TestRules(unittest.TestCase):
+    def test_read_board(self):
+        size, blocks, walls = read_board("..a.../KK.b../..a.b./....../#...../......")
+        self.assertEqual(size, 6)
+        self.assertEqual(blocks[0], Block(True, 2, 1, 0))
+        self.assertEqual(blocks[1], Block(False, 2, 2, 0))
+        self.assertEqual(blocks[2], Block(False, 2, 3, 1))
+        self.assertEqual(walls, ((4, 0),))
+
+    def test_read_board_gives_the_key_block_first(self):
+        _, blocks, _ = read_board("aaK.../....../....../....../....../......")
+        self.assertEqual(blocks[0], Block(True, 1, 0, 2))
+
+    def test_block_slides_as_far_as_the_free_cells_allow(self):
+        game = make_game("KK..../....../....../....../....../......")
+        self.assertEqual(game.get_range(0), (0, 4))
+
+    def test_block_stops_at_another_block_and_at_a_wall(self):
+        game = make_game("KK.a../....../....../....../....../......")
+        self.assertEqual(game.get_range(0), (0, 1))
+        game = make_game("KK.#../....../....../....../....../......")
+        self.assertEqual(game.get_range(0), (0, 1))
+
+    def test_block_slides_only_along_its_length(self):
+        game = make_game("....../KK..../a...../a...../....../......")
+        # a is in column 0, rows 2 and 3, and K is above it in row 1: a can go down but not up
+        self.assertEqual(game.get_range(1), (2, 4))
+
+    def test_slide_moves_the_block_and_counts_one_move(self):
+        game = make_game("KK..../....../....../....../....../......")
+        self.assertIsNotNone(game.slide(0, 3))
+        self.assertEqual(game.positions, (3,))
+        self.assertEqual(game.moves, 1)
+
+    def test_slide_is_refused_through_a_block_or_off_the_board(self):
+        game = make_game("KK.a../....../....../....../....../......")
+        for place in (2, 3, 4, -1, 0):
+            self.assertIsNone(game.slide(0, place), place)
+        self.assertEqual(game.moves, 0)
+
+    def test_arrow_keys_in_a_row_are_one_move(self):
+        game = make_game("KK..../....../....../....../....../......")
+        game.slide(0, 1, same=True)
+        game.slide(0, 2, same=True)
+        game.slide(0, 3, same=True)
+        self.assertEqual(game.moves, 1)
+        game.slide(0, 2, same=True)
+        self.assertEqual(game.moves, 2)
+
+    def test_undo_takes_back_a_slide_but_the_move_still_counts(self):
+        game = make_game("KK.a../....../....../....../....../......")
+        game.slide(0, 1)
+        game.undo()
+        self.assertEqual(game.positions, (0, 3))
+        self.assertEqual(game.moves, 1)
+
+    def test_key_block_at_the_exit_wins(self):
+        game = make_game("KK..../....../....../....../....../......")
+        self.assertFalse(game.won)
+        game.slide(0, 4)
+        self.assertTrue(game.won)
+
+    def test_stars(self):
+        game = make_game("KK..../....../....../....../....../......", fewest=10)
+        self.assertEqual(game.limits, [math.ceil(factor * 10) for factor in STAR_LIMITS])
+        self.assertEqual(game.stars, 3)
+        game.moves = 13
+        self.assertEqual(game.stars, 2)
+        game.moves = 17
+        self.assertEqual(game.stars, 1)
+        game.hinted = {(0,), (1,), (2,)}
+        self.assertEqual(game.stars, 1, "the last star always stays")
+
+    def test_hint_costs_a_star_but_asking_again_about_the_same_position_does_not(self):
+        game = make_game("KK.a../....../....../....../....../......", fewest=2)
+        game.hint()
+        game.hint()
+        self.assertEqual(len(game.hinted), 1)
+        self.assertEqual(game.stars, 2)
+
+    def test_next_level_after_the_last_is_the_first(self):
+        game = make_game("KK..../....../....../....../....../......")
+        game.slide(0, 4)
+        game.next_level()
+        self.assertEqual((game.level, game.moves), (1, 0))
+
+    def test_twists_are_new_only_once(self):
+        game = make_game(
+            "KK..../....../....../....../....../......", "KK..../#...../....../....../....../......",
+            "KK..../#...../....../....../....../......",
+        )
+        game.start(1)
+        self.assertEqual(game.get_news(), set())
+        game.start(2)
+        self.assertEqual(game.get_news(), {"walls"})
+        game.start(3)
+        self.assertEqual(game.get_news(), set())
+
+
+class TestSolver(unittest.TestCase):
+    def test_key_block_that_is_free_needs_one_move(self):
+        size, blocks, walls = read_board("KK..../....../....../....../....../......")
+        self.assertEqual(solve(size, blocks, walls)[0], [(0, 4)])
+
+    def test_solver_moves_a_block_out_of_the_way(self):
+        size, blocks, walls = read_board("KK.a../...a../....../....../....../......")
+        moves, _ = solve(size, blocks, walls)
+        self.assertEqual(len(moves), 2)
+
+    def test_board_without_a_way_out_gives_none(self):
+        size, blocks, walls = read_board("KK.#../....../....../....../....../......")
+        self.assertIsNone(solve(size, blocks, walls)[0])
+
+    def test_solver_follows_the_rules_when_its_moves_are_played(self):
+        for line in LINES[::7]:
+            level = read_level(line)
+            game = Game(levels=[level])
+            moves, _ = solve(level.size, level.blocks, level.walls)
+            for index, place in moves:
+                self.assertIsNotNone(game.slide(index, place), line)
+            self.assertTrue(game.won, line)
+
+    def test_solver_gives_the_fewest_moves_on_random_boards(self):
+        rng = random.Random(1)
+        checked = 0
+        for _ in range(200):
+            size = 5
+            blocks = [Block(True, 2, 2, rng.randrange(3))]
+            used = set(get_cells(blocks[0]))
+            for _ in range(rng.randrange(3, 8)):
+                block = Block(rng.random() < 0.5, rng.choice((2, 3)), rng.randrange(size), 0)
+                block = block._replace(start=rng.randrange(size - block.length + 1))
+                if used.isdisjoint(get_cells(block)):
+                    blocks.append(block)
+                    used.update(get_cells(block))
+            moves, _ = solve(size, blocks, ())
+            expected = count_fewest_moves(size, blocks, ())
+            self.assertEqual(None if moves is None else len(moves), expected, write_board(size, blocks, ()))
+            checked += moves is not None
+        self.assertGreater(checked, 50)
+
+    def test_range_agrees_with_the_solver_moves(self):
+        size, blocks, walls = read_board("..a..b/KK.c.b/..acc./.dd.e./....e./......")
+        for index in range(len(blocks)):
+            low, high = find_range(size, blocks, walls, tuple(b.start for b in blocks), index)
+            self.assertLessEqual(low, blocks[index].start)
+            self.assertGreaterEqual(high, blocks[index].start)
+
+    def test_positions_must_be_valid(self):
+        size, blocks, walls = read_board("KK.a../....../....../....../....../......")
+        self.assertTrue(is_valid(size, blocks, walls, (0, 3)))
+        self.assertFalse(is_valid(size, blocks, walls, (2, 3)))
+        self.assertFalse(is_valid(size, blocks, walls, (0,)))
+        self.assertFalse(is_valid(size, blocks, walls, (0, 9)))
+        self.assertFalse(is_valid(size, blocks, walls, (0, 1.5)))
+
+
+class TestLevels(unittest.TestCase):
+    def test_there_are_100_levels(self):
+        self.assertEqual(len(LEVELS), 100)
+
+    def test_every_level_is_solvable_in_its_fewest_moves(self):
+        for number, (line, level) in enumerate(zip(LINES, LEVELS), 1):
+            moves, visited = solve(level.size, level.blocks, level.walls)
+            self.assertIsNotNone(moves, number)
+            self.assertEqual(len(moves), level.fewest, number)
+            self.assertEqual(visited, level.visited, number)
+            self.assertLessEqual(visited, MOST_POSITIONS, number)
+
+    def test_fewest_moves_agree_with_a_search_without_shortcuts_on_some_levels(self):
+        for level in LEVELS[:30:3]:
+            self.assertEqual(count_fewest_moves(level.size, level.blocks, level.walls), level.fewest)
+
+    def test_difficulty_never_falls(self):
+        keys = [(level.fewest, level.visited) for level in LEVELS]
+        self.assertEqual(keys, sorted(keys))
+        self.assertGreater(keys[-1][0], keys[0][0])
+
+    def test_boards_are_valid_and_written_back_the_same(self):
+        for line in LINES:
+            level = read_level(line)
+            self.assertTrue(is_valid(level.size, level.blocks, level.walls, [block.start for block in level.blocks]))
+            self.assertEqual(level.blocks[0].horizontal, True)
+            self.assertEqual(level.blocks[0].line, (level.size - 1) // 2)
+            self.assertEqual(write_board(level.size, level.blocks, level.walls), line.split()[2])
+
+    def test_levels_start_unsolved(self):
+        for level in LEVELS:
+            self.assertLess(level.blocks[0].start, level.size - level.blocks[0].length)
+
+    def test_twists_come_in_one_at_a_time(self):
+        game = Game(levels=LEVELS)
+        news = [game.get_twists(number) for number in range(1, 101)]
+        first = {twist: next(i for i, twists in enumerate(news) if twist in twists) for twist in ("walls", "large")}
+        self.assertLess(first["walls"], first["large"])
+        self.assertEqual(game.get_twists(1), set())
+
+    def test_hint_on_the_hardest_levels_comes_back_in_well_under_a_second(self):
+        import time
+
+        for number in (100, 99, 98):
+            game = Game(number, LEVELS)
+            began = time.perf_counter()
+            self.assertIsNotNone(game.hint())
+            self.assertLess(time.perf_counter() - began, 1.0, number)
+
+
+class TestProgress(unittest.TestCase):
+    def test_board_resumes_where_it_was_left(self):
+        game = Game(1, LEVELS)
+        index, place = game.hint()
+        game.slide(index, place)
+        saved = json.loads(json.dumps(game.get_board()))
+        other = Game(1, LEVELS)
+        self.assertTrue(other.resume(saved))
+        self.assertEqual((other.positions, other.moves, other.history), (game.positions, game.moves, game.history))
+        self.assertEqual(other.hinted, game.hinted)
+
+    def test_board_of_another_level_does_not_fit(self):
+        game = Game(1, LEVELS)
+        saved = Game(2, LEVELS).get_board()
+        self.assertFalse(game.resume(saved))
+        self.assertFalse(game.resume({"positions": "x"}))
+        self.assertFalse(game.resume(None))
+
+    def test_positions_that_overlap_do_not_fit(self):
+        game = Game(2, LEVELS)
+        saved = game.get_board()
+        saved["positions"] = [0] * len(saved["positions"])
+        self.assertFalse(game.resume(saved))
+
+    def test_load_progress_survives_bad_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            self.assertEqual(load_progress(path), {})
+            path.write_text("not json", encoding="utf-8")
+            self.assertEqual(load_progress(path), {})
+            path.write_text("[1, 2]", encoding="utf-8")
+            self.assertEqual(load_progress(path), {})
+            path.write_text('{"level": 3}', encoding="utf-8")
+            self.assertEqual(load_progress(path), {"level": 3})
+
+
+class TestHelpers(unittest.TestCase):
+    def test_mix_color(self):
+        self.assertEqual(mix_color("#000000", "#ffffff", 0.5), "#808080")
+        self.assertEqual(mix_color("#102030", "#ffffff", 0), "#102030")
+
+    def test_get_key_uses_the_keysym_off_windows(self):
+        event = SimpleNamespace(keysym="U", keycode=85)
+        self.assertEqual(get_key(event), "u")
+
+
+if __name__ == "__main__":
+    unittest.main()
