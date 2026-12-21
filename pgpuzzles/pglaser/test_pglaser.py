@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 from make_levels import NEW_TWISTS, build, choose_twists, get_size
 from pglaser import (
-    LEVELS_FILE, App, get_lit_color, STAR_LIMITS, Game, SearchLimit, get_key, get_solution, is_cleared, is_turning, load_progress, normalize_token,
+    ARROWS, LEVELS_FILE, App, get_lit_color, STAR_LIMITS, Game, SearchLimit, get_key, get_solution, is_cleared, is_turning, load_progress, normalize_token,
     read_level, read_levels, solve, trace_beams, turn_token, write_level,
 )
 
@@ -262,6 +262,36 @@ class TestWindow(unittest.TestCase):
         press(app, "e")
         press(app, "e")
         self.assertNotIn("stars", app.progress)
+
+    def test_letter_of_a_laser_leaves_its_dot_free(self):
+        app = make_app(self)
+        app.letters = True
+        c = app.canvas
+        for width, height in sorted({(level.width, level.height) for level in LEVELS}):
+            app.game = make_game(*["." * width] * height)
+            app.place_board()
+            x, y = app.get_center(0)
+            r = app.cell * 0.09
+            for arrow in ARROWS:
+                c.delete("board")
+                app.draw_laser(x, y, arrow + "r")
+                text = [item for item in c.find_withtag("board") if c.type(item) == "text"][0]
+                x0, y0, x1, y1 = c.bbox(text)
+                apart = x1 <= x - r or x0 >= x + r or y1 <= y - r or y0 >= y + r
+                self.assertTrue(apart, (width, height, arrow))
+
+    def test_a_beam_that_leaves_the_grid_ends_flat_on_its_edge(self):
+        app = make_app(self)
+        app.game = make_game(">...", "....")
+        app.place_board()
+        app.draw_board()
+        c = app.canvas
+        right = app.grid_left + app.game.width * app.cell
+        beams = [item for item in c.find_withtag("board") if c.type(item) == "line"]
+        ends = [item for item in beams if abs(c.coords(item)[2] - right) < 0.5]
+        self.assertTrue(ends)
+        for item in ends:
+            self.assertEqual(c.itemcget(item, "capstyle"), "butt")
 
 
 class TestTargets(unittest.TestCase):

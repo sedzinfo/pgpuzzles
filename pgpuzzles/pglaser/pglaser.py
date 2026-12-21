@@ -960,7 +960,7 @@ class App:
 
     def draw_beams(self, trace):
         """Draws the beams. In the dark theme they glow: wide faint lines below a thin bright one."""
-        c, k = self.canvas, self.colors
+        c, k, g = self.canvas, self.colors, self.game
         # Each layer: its width in cells, how far its color goes to the board, to white and to black.
         if k["glow"]:
             layers = ((0.34, 0.82, 0, 0), (0.2, 0.55, 0, 0), (0.07, 0, 0.7, 0))
@@ -970,10 +970,13 @@ class App:
             for x0, y0, x1, y1, color in sorted(trace.segments):
                 color = k["beams"][color]
                 color = mix_color(mix_color(mix_color(color, k["board"], fade), "#ffffff", white), "#000000", black)
+                # A beam that leaves the grid stops flat on its edge. Elsewhere the round ends join the
+                # parts of a beam, and pieces cover them.
+                out = x1 in (0, 2 * g.width) or y1 in (0, 2 * g.height)
                 c.create_line(
                     self.grid_left + x0 * self.cell / 2, self.grid_top + y0 * self.cell / 2,
                     self.grid_left + x1 * self.cell / 2, self.grid_top + y1 * self.cell / 2,
-                    fill=color, width=width * self.cell, capstyle=tk.ROUND, tags="board",
+                    fill=color, width=width * self.cell, capstyle=tk.BUTT if out else tk.ROUND, tags="board",
                 )
 
     def draw_wall(self, x, y):
@@ -1022,8 +1025,9 @@ class App:
         r = size * 0.09
         c.create_oval(x - r, y - r, x + r, y + r, fill=color, outline="", tags="board")
         if self.letters and token[1:]:
-            c.create_text(x - dx * size * 0.12, y - dy * size * 0.12, text=token[1:].upper(),
-                          fill=get_text_color(k["laser"]), font=self.fonts["mark"], tags="board")
+            # The letter sits behind the laser, outside its box, so the dot and the nozzle stay free.
+            c.create_text(x - dx * size * 0.4, y - dy * size * 0.4, text=token[1:].upper(),
+                          fill=k["text"], font=self.fonts["mark"], tags="board")
 
     def draw_target(self, x, y, token, colors):
         """Draws a target: rings, filled and glowing in the color of the beam when it is lit."""
