@@ -30,3 +30,6 @@
   of the older games already list fixes that were made only in pgliquidsort, so the copies drift
   apart. The idea: one script that copies these helpers from one source into every pg* game, so
   that each game stays a single file. Not done yet.
+- A target that a beam of the wrong color reaches stays dark and shows a small cross in that color
+  (21/12). It was seen only in a screenshot under Xvfb: check on a real screen, in both themes,
+  that it reads well.
