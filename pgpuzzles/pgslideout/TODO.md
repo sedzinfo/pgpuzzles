@@ -40,3 +40,20 @@
   A board with the exit elsewhere would need a rotated board in the Game.
 - R, the arrow keys and Page Up / Page Down act at once, also in the middle of a level, and the
   moves made so far are lost.
+- To fix at home: problems found by a review on 21/12/2026. The rules are in AGENTS.md of the
+  repo sedzinfo/sedzinfo on GitHub: read it first. For each fix, add a test that fails on the old
+  code, run `python -m unittest` and `python pgslideout.py --smoke-test`, and take the item out of this
+  file.
+- Levels 85 to 100 are one puzzle: the same blocks, started from 16 places on the way out (36 to
+  44 moves), and all have 10734 positions, the whole puzzle. In all, 68 of the 100 levels share
+  their blocks with another level. Decided 21/12: a set of blocks (the same blocks and walls,
+  wherever they start) may come at most twice, and the search runs longer, up to about an hour, so
+  that the last levels stay hard (the hardest now needs 44 moves). Change the pick in
+  make_levels.py, raise `RUNS` and `STEPS`, and run it again (`WORKERS` at most 3, with `nice` on
+  Linux; today's run takes 7 minutes). Then check that the fewest moves never fall from one level
+  to the next, add a test for the rule of twice, and update the README, the screenshots and the
+  item above about 2 to 44 moves. Stars saved for the old levels stay with their numbers.
+- Since 21/12 a drag or a click ends a run of arrow keys: a drag and then an arrow press the same
+  way count 2 moves, and so do an arrow, a click elsewhere, a click back and an arrow. This was
+  tried only by code that sends events: check it with a real mouse. The test for a click on the
+  Dark mode switch can't make a real hover either.
