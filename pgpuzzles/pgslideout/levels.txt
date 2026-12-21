@@ -1,0 +1,113 @@
+# The levels of Slide Out, made by make_levels.py. Each line is a level:
+#
+#   the fewest moves that clear it, the positions the search found, and the board
+#
+# The board is its rows, one after the other and separated by /. A dot is an empty cell, # is a wall
+# that never moves, K is the key block and every other letter is another block. A block that
+# covers cells in one row slides along that row, and one that covers cells in one column slides
+# along that column. The exit is in the right wall, in the row of the key block.
+#
+# The levels are in order of their fewest moves and then of the positions found, which is how hard
+# they are. The positions are how many different arrangements of the blocks the breadth-first
+# search had found when it reached the exit, which is also the work that a hint takes.
+
+2 30 hd.bb./hd.gee/aKKg../a..g../aff.cc/......
+2 53 iiiggg/...aaa/KKh.../.fhccb/df.eeb/d....b
+2 56 ...hhh/gggaaa/KKi.../..iddc/e..ffc/e.bb.c
+3 98 hh.fff/.aaaee/KKg..b/..gccb/...ddb/......
+3 122 ...bb./d..g../dKKg../hhhgee/.ff.cc/..aa..
+3 124 .d.bb./.d.gee/.KKg../hhhg../.ff.cc/..aa..
+3 124 .d.bb./.d.gee/KK.g../hhhg../.ff.cc/..aa..
+3 128 ...bb./d..gee/dKKg../hhhg../.ff.cc/..aa..
+4 287 ...bbb/....ad/KK..ad/....ec/.f..ec/.f....
+4 289 f..bbb/f...ad/KK..ad/....ec/....ec/......
+4 345 ...bbb/....ad/KK..ad/.....c/.f..ec/.f..e.
+4 345 ...bbb/....ad/KK..ad/.f...c/.f..ec/....e.
+4 697 f..bbb/f...ad/KK..ad/.c..e./.c..e./......
+4 1070 ...ccc/....ae/KK..ae/.b..../.b..ff/ddd...
+5 647 b...../b.f..c/KKf..c/...ddc/..aahh/gggee.
+5 1047 bbb.../..f..c/KKf..c/...ddc/..aahh/gggee.
+5 1418 ...bbb/.hh.ad/KKf.ad/ecf.../ecf.g./e...g.
+6 1425 ...bbb/....ac/KKfdac/..fde./...de./......
+6 2379 ...bbb/....ac/KKfdac/.gfde./.g.de./......
+6 2467 ...bbb/....ad/KKgead/.cgef./.c.ef./......
+6 2980 ...bbb/....ad/KKgead/.cge../.c.ef./....f.
+7 2064 bbbgg./ddf.c./KKfac./.iiac./...ahh/ee....
+7 3216 bbbgg./ddf..c/KKfa.c/.iia.c/...ahh/ee....
+8 1676 .h.bbb/.h..ac/KKfdac/.gfde./.g.de./......
+8 1676 .h.bbb/.h.dac/KKfdac/.gfde./.g..e./......
+8 1885 .abbii/.ac..h/KKc..h/....dg/..eedg/fff...
+8 2541 .h.bbb/.h.dac/KKfdac/.gfde./.g..e./....ii
+9 2147 .h.bbb/.h.dac/KKfdac/.gfdec/.g..e./....ii
+9 11744 .h.bbb/.h.dac/KKfdac/g.fdec/g...e./....ii
+9 12287 bbb.ff/dde.c./KKeaci/.hhaci/...agg/....jj
+10 169 .iic../..fcjj/KKfehd/g..ehd/gaaahd/.#..bb
+10 202 .iic../..fcjj/KKfehd/g..ehd/gaaa.d/g#..bb
+10 367 .iic../...cjj/KKfehd/..fehd/gaaa.d/g#..bb
+11 94 .hhb../.iibkk/KKedc./ggedc./faaac./f#..jj
+11 192 .hhb../.iibkk/KKedjc/ggedjc/faaa.c/f#....
+11 215 .hhb../.iibkk/KKed.c/gged.c/faaa.c/f#..jj
+12 1866 #f..gg/.f.bbb/KKcdhi/.jcdhi/.jcaa./.ee...
+12 1866 #f.gg./.f.bbb/KKcdhi/.jcdhi/.jcaa./.ee...
+12 2576 #f.gg./.f.bbb/KKcdhi/kjcdhi/kjcaa./kee...
+12 2576 #fcgg./.fcbbb/KKcdhi/kj.dhi/kj.aa./kee...
+13 8539 .hh.dd/.iibck/KKebck/gge.cl/faaa.l/f#..jj
+13 8571 .hhbdd/.iib.k/KKe.ck/gge.cl/faaacl/f#..jj
+13 8581 .hh.dd/.iib.k/KKebck/gge.cl/faaacl/f#..jj
+15 2602 .hhddd/.iibck/KKebck/gge.cl/f.aaal/f#..jj
+15 2604 .hhddd/.iibck/KKebck/gge.cl/f.aaal/f#.jj.
+15 2629 .hhddd/..iick/KKebck/ggebcl/f.aaal/f#.jj.
+15 2629 .hhddd/.ii.ck/KKebck/ggebcl/f.aaal/f#.jj.
+16 1274 h.ggcc/h.eeb./KKd.bi/.jd.#i/.jaaaf/.....f
+16 1274 h.ggcc/hee.b./KKd.bi/..d.#i/.jaaaf/.j...f
+16 1274 h.ggcc/hee.b./KKd.bi/.jd.#i/.jaaaf/.....f
+17 1927 #f.gg./.f.bbb/KKcdhi/k.cdhi/k.caaj/k.eeej
+17 4463 #f.gg./.f.bbb/KKcdhi/k.cdhi/k.caaj/kee..j
+17 4463 #fcgg./.fcbbb/KKcdhi/k..dhi/k..aaj/kee..j
+18 320 ciiiee/c.hhaa/fKKg../f..gjj/mmkbbd/.#klld
+18 4529 #fc.gg/.fcbbb/KKcdhi/k..dhi/k..aaj/kee..j
+19 2547 .....m./bbbkkm./..f.djj/KKf.d../llf.d../eiihh.a/egg.cca
+19 3934 ..j.mm./.ejfh../.ejfhb./KKgfhb./kkgcdb./a.gcd.i/allcd.i
+20 609 ..j.mm./.ejfh../.ejfh.b/KKgfh.b/kkgcd.b/a.gcd.i/allcd.i
+20 7005 .....m./bbbkkm./..fcdjj/KKfcd../llf.d../eiihh.a/egg...a
+20 7005 .....m./bbbkkm./..fcdjj/KKfcd../llf.d.a/eiihh.a/egg....
+21 441 .ejmmb./.ejfhb./..jfhb./KKgfh../kkgcd../a.gcdi./allcdi.
+21 441 .ejmmb./.ejfhb./..jfhb./KKgfhi./kkgcdi./a.gcd../allcd..
+22 3017 .aa.gi./.b..gi./.bhhhj./.KK.cj./.e.kcff/.elkddd/.elmmm.
+22 3017 aa..gi./.b..gi./.bhhhj./..KKcj./.e.kcff/.elkddd/.elmmm.
+22 3017 aa..gi./.b..gi./.bhhhj./.KK.cj./.e.kcff/.elkddd/.elmmm.
+23 5237 .....la/bbbkkla/.mmcdjj/KKfcd../..f.d../.efhhii/.eggg..
+23 5237 .....la/bbbkkla/.mmcdjj/KKfcd../.ef.d../.efhhii/..ggg..
+23 6491 ..gggla/bbbkkla/.mmcdjj/KKfcd../..f.d../.efhhii/.e.....
+23 7674 .....la/bbbkkla/.mmcdjj/KKfcd../..f.d../.efhhii/.egg...
+26 7500 maa.gi./mb..gi./mbhhhj./.KK.cj./e..kcff/e.lkddd/e.l....
+26 10737 .ddd.l./..hhhl./mk.ccc./mkKKba./mkj.ba./eejffa./..iiggg
+26 10737 .ddd.l./..hhhl./mk.ccc./mkKKba./mkj.ba./eejffa./.ii.ggg
+26 10737 .ddd.l./.khhhl./mk..ccc/mkKKba./m.j.ba./eejffa./.ii.ggg
+26 10737 .ddd.l./.khhhl./mk..ccc/mkKKba./m.j.ba./eejffa./.iiggg.
+26 10737 .ddd.l./m.hhhl./mk.ccc./mkKKba./.kj.ba./eejffa./..iiggg
+26 10737 .ddd.l./m.hhhl./mk.ccc./mkKKba./.kj.ba./eejffa./.ii.ggg
+27 7500 maa.gi./mb..gi./mbhhhj./.KK.cj./e.lkcff/e.lkddd/e......
+28 7500 .aa.gi./mb..gi./mbhhhj./mKK.cj./e.lkcff/e.lkddd/e......
+28 7500 .aa.gi./mb..gi./mbhhhj./mKKkcj./e.lkcff/e.l.ddd/e......
+29 2469 g.d.kk/g.dbcc/.KKb.h/jj.f#h/aaaf.e/..ii.e
+29 7500 .aa.gi./mb..gi./mbhhhj./mKKkcj./e.lkcff/e.lddd./e......
+30 7500 ..aagi./mb..gi./mbhhhj./mKKkcj./e.lkcff/e.lddd./e......
+30 7500 aa..gi./mb..gi./mbhhhj./mKKkcj./e.lkcff/e.lddd./e......
+31 1581 ..d.kk/..dbcc/gKKb.h/gjjf#h/aaaf.e/..iiie
+31 1581 ..dbkk/..dbcc/gKK..h/gjjf#h/aaaf.e/..iiie
+32 1581 ...bkk/..dbcc/g.dKKh/gjjf#h/aaaf.e/..iiie
+32 1581 ...bkk/..dbcc/g.dKKh/gjjf#h/aaaf.e/.iii.e
+32 1581 ...bkk/g.dbcc/g.dKKh/.jjf#h/aaaf.e/..iiie
+32 1581 ...bkk/g.dbcc/g.dKKh/.jjf#h/aaaf.e/.iii.e
+32 2469 ...bkk/..dbcc/g.dKKh/gjjf#h/aaaf.e/...iie
+34 2021 bbb.ff/..elld/KKeacd/ihhack/igga.k/.jjj.k
+34 2279 ..bbbc/..kkac/KKfhac/g.fhii/gjjeee/dddll.
+35 1273 bbb.ee/..dkkc/KKdalc/hggalj/hffalj/.iii.j
+35 1273 bbb.ee/..dkkc/KKdalc/hggalj/hffalj/iii..j
+35 1273 bbb.ff/..elld/KKea.d/ihhack/iggack/.jjjck
+35 1273 bbb.ff/..elld/KKeacd/ihhack/iggack/.jjj.k
+35 2029 bbb.ee/..dkkc/KKda.c/hgga.j/hffalj/.iiilj
+36 1273 bbb.ee/..dkkc/KKda.c/hggalj/hffalj/iii.lj
+37 1273 bbb.ee/..dkkc/KKd..c/hggalj/hffalj/iiialj
+38 1273 .bbbee/..dkkc/KKd..c/hggalj/hffalj/iiialj

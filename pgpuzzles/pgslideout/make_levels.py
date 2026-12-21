@@ -42,6 +42,15 @@ POWER = 1.3
 
 MOST_BLOCKS = 14
 
+# The first levels come from random boards with 3 to 6 blocks, which are dealt EASY_BOARDS times
+# for each run of the plain kind, without any improving.
+EASY_BOARDS = 300
+
+# The first levels prefer boards with few blocks: each block costs CALM moves of difficulty at
+# level 1, and the cost falls to nothing at level CALM_LEVELS.
+CALM = 0.4
+CALM_LEVELS = 50
+
 # The search accepts a board that is a few moves easier now and then, as often as TEMPERATURE says: it
 # starts at the first number and cools down to the second, so that it does not get stuck early.
 TEMPERATURE = (0.4, 0.05)
@@ -162,6 +171,16 @@ def search_kind(task):
     moves, visited = solve(size, blocks, walls, most=MOST_POSITIONS)
     best = len(moves)
     found = {}
+    for _ in range(EASY_BOARDS if kind == "plain" else 0):
+        few = [Block(True, 2, (size - 1) // 2, rng.randrange(2))]
+        for _ in range(rng.randrange(3, 7)):
+            block = deal_block(size, get_free(size, few, ()), rng)
+            if block:
+                few.append(block)
+        moves, visited = solve(size, few, (), most=MOST_POSITIONS)
+        if moves:
+            text = write_board(size, few, ())
+            found[text] = Candidate(len(moves), visited, kind, text)
     for step in range(STEPS[kind]):
         changed = change_board(size, blocks, walls, rng)
         moves, visited = solve(size, changed, walls, most=MOST_POSITIONS)
@@ -173,32 +192,48 @@ def search_kind(task):
     return list(found.values())
 
 
+def count_blocks(candidate):
+    """Returns how many blocks a candidate has."""
+    return len(set(candidate.text) - set("./#"))
+
+
 def pick_levels(candidates):
     """Returns a candidate for every level. Each is at least as hard as the one before.
 
-    The fewest moves aim at a curve from FIRST_FEWEST to the hardest board there is. A level takes
-    the board closest to the aim that is not easier than the level before. The first level of
-    each new kind takes a board of that kind.
+    The fewest moves aim at a curve from FIRST_FEWEST to the hardest board there is. The levels get
+    the boards that together lie closest to the curve, found by dynamic programming over the
+    boards in order of difficulty. The first level of each new kind takes a board of that kind.
     """
-    hardest = max(candidate.fewest for candidate in candidates)
-    levels = []
-    used = set()
+    ranked = sorted(set(candidates), key=lambda c: (c.fewest, c.visited, c.text))
+    hardest = ranked[-1].fewest
+    # best[i] is the lowest cost for the levels so far with the last one on board i.
+    costs, parents = [], []
     for number in range(1, LEVELS + 1):
         aim = FIRST_FEWEST + (hardest - FIRST_FEWEST) * ((number - 1) / (LEVELS - 1)) ** POWER
         kinds = [kind for kind, start in KIND_FROM.items() if start <= number]
         newest = [kind for kind in kinds if KIND_FROM[kind] == number]
-        before = (levels[-1].fewest, levels[-1].visited) if levels else (0, 0)
-        options = [
-            candidate for candidate in candidates
-            if candidate.kind in (newest or kinds) and (candidate.fewest, candidate.visited) >= before
-            and candidate.text not in used
-        ]
-        if not options:
-            raise SystemExit(f"No board for level {number}: search more.")
-        choice = min(options, key=lambda c: (abs(c.fewest - aim) - PREFER[c.kind], c.fewest, c.visited, c.text))
-        levels.append(choice)
-        used.add(choice.text)
-    return levels
+        cost, parent = [], []
+        lowest, lowest_at = (0, None) if number == 1 else (math.inf, None)
+        for index, candidate in enumerate(ranked):
+            if number > 1 and index > 0 and costs[-1][index - 1] < lowest:
+                lowest, lowest_at = costs[-1][index - 1], index - 1
+            allowed = candidate.kind in (newest or kinds)
+            # The first levels also prefer boards with few blocks, which look calm.
+            calm = CALM * count_blocks(candidate) * max(0, 1 - (number - 1) / CALM_LEVELS)
+            cost.append(
+                lowest + abs(candidate.fewest - aim) - PREFER[candidate.kind] + calm if allowed else math.inf
+            )
+            parent.append(lowest_at)
+        costs.append(cost)
+        parents.append(parent)
+    index = min(range(len(ranked)), key=costs[-1].__getitem__)
+    if costs[-1][index] == math.inf:
+        raise SystemExit("No way to fill the levels: search more.")
+    levels = []
+    for number in range(LEVELS - 1, -1, -1):
+        levels.append(ranked[index])
+        index = parents[number][index]
+    return levels[::-1]
 
 
 def write_levels(levels):

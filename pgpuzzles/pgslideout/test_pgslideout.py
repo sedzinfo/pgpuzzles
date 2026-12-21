@@ -120,7 +120,7 @@ class TestRules(unittest.TestCase):
         self.assertEqual(game.stars, 1, "the last star always stays")
 
     def test_hint_costs_a_star_but_asking_again_about_the_same_position_does_not(self):
-        game = make_game("KK.a../....../....../....../....../......", fewest=2)
+        game = make_game("KK.a../...a../....../....../....../......", fewest=2)
         game.hint()
         game.hint()
         self.assertEqual(len(game.hinted), 1)
