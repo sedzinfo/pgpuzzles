@@ -5,7 +5,7 @@ that line, in order. A 3 1 means a run of three filled cells, then at least one 
 run of one. Work out which cells are filled. When every line fits its numbers, the picture shows,
 with its name, and the numbers of a line fade as soon as the line is right.
 
-There are 46 levels, from 5 × 5 up to 15 × 15, each harder than the one before. The pictures are
+There are 46 levels, from 5 × 5 up to 15 × 15, each at least as hard as the one before. The pictures are
 drawn for this game, on themes of Greece and the sea: an owl, an amphora, an olive branch, a caique,
 a column, a lighthouse, an octopus, an anchor, the sun and more. Every level has one solution only,
 and logic finds it, line by line, without guessing.

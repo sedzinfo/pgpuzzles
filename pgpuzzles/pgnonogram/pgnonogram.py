@@ -245,12 +245,26 @@ def get_key(event):
 
 
 def load_progress(path):
-    """Returns what the game saved in a file, or an empty dictionary if it can't be read."""
+    """Returns what the game saved in a file, or an empty dictionary if it can't be read.
+
+    A level that is not a whole number, and stars that are not whole numbers from 1 to 3 by level, are
+    left out, so that a damaged or hand-edited file can't stop the game from starting.
+    """
     try:
         progress = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return progress if isinstance(progress, dict) else {}
+    if not isinstance(progress, dict):
+        return {}
+    if type(progress.get("level")) is not int:
+        progress.pop("level", None)
+    stars = progress.get("stars")
+    if not isinstance(stars, dict):
+        progress.pop("stars", None)
+    else:
+        progress["stars"] = {key: value for key, value in stars.items()
+                             if key.isdigit() and type(value) is int and 1 <= value <= 3}
+    return progress
 
 
 
@@ -460,12 +474,13 @@ class Game:
         return max(1, STARS - self.hints)
 
     def begin(self, row, column, kind):
-        """Starts a stroke on a cell with FILLED or MARKED. Returns what the stroke does.
+        """Starts a stroke on a cell with FILLED or MARKED. Returns what the stroke does, or None if
+        the level is cleared or a stroke is running: a second button doesn't start another one.
 
         On a cell that already is of this kind it erases, and then only cells of this kind. Otherwise
         it sets the cell, and the rest of the stroke only sets cells that are still unknown.
         """
-        if self.won:
+        if self.won or self.stroke is not None:
             return None
         value = UNKNOWN if self.grid[row][column] == kind else kind
         self.stroke = SimpleNamespace(start=(row, column), kind=kind, value=value, base=self.grid)
@@ -733,6 +748,8 @@ class App:
         self.hover = None
         self.hinted = None
         self.won_at = None
+        self.erasing = False
+        self.stroke_button = None
         self.place_board()
         level = self.game.level
         self.message = TIPS["start"] if level == 1 else TIPS["fade"] if level == 2 else ""
@@ -787,7 +804,18 @@ class App:
         g, (row, column) = self.game, cell
         return {(row, c) for c in range(g.columns)} | {(r, column) for r in range(g.rows)}
 
+    def cancel_erase(self):
+        """Takes back the question to erase the progress. Returns whether it was showing."""
+        asking = self.erasing
+        if asking:
+            self.erasing = False
+            self.message = ""
+            self.draw_numbers()
+        return asking
+
     def on_press(self, event):
+        # Any click but a second E answers the question to erase the progress: no.
+        self.cancel_erase()
         # A click on the switch or the tool buttons must not count as a click on the board.
         tags = self.canvas.gettags("current")
         if "switch" in tags:
@@ -798,7 +826,9 @@ class App:
             self.next_level()
         else:
             cell = self.get_cell(event.x, event.y)
-            if cell is not None:
+            # A second button while a stroke runs does nothing, and neither does its release.
+            if cell is not None and self.game.stroke is None:
+                self.stroke_button = event.num
                 self.hinted = None
                 self.message = ""
                 self.set_hover(cell)
@@ -814,7 +844,7 @@ class App:
 
     def on_release(self, event):
         g = self.game
-        if g.stroke is None:
+        if g.stroke is None or event.num != self.stroke_button:
             return
         if g.end():
             self.save_board()
@@ -832,6 +862,9 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
+        asked = self.erasing
+        if key != "e" or not asked:
+            self.cancel_erase()
         if key == "escape":
             self.root.destroy()
         elif key == "t":
@@ -839,10 +872,11 @@ class App:
         elif key == "m":
             self.set_tool(MARKED if self.tool == FILLED else FILLED)
         elif key == "e":
-            # The first E asks, under the grid. Another E while the question shows erases.
-            if self.message == TIPS["erase"]:
+            # The first E asks, under the grid, also when a level is cleared. Another E at once erases.
+            if asked:
                 self.erase_progress()
             else:
+                self.erasing = True
                 self.message = TIPS["erase"]
                 self.draw_numbers()
         elif key == "r":
@@ -1097,7 +1131,7 @@ class App:
             )
         x0, _, x1, y1 = self.card_box
         middle, center = (x0 + x1) / 2, y1 - s(INSET + STRIP / 2)
-        if g.won:
+        if g.won and not self.erasing:
             ink = k["inks"][(g.level - 1) % len(k["inks"])]
             name = c.create_text(middle, center - s(11), text=g.name, fill=ink, font=f["overlay"], tags="numbers")
             _, _, right, _ = c.bbox(name)

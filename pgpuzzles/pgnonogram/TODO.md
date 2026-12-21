@@ -22,11 +22,12 @@
   to find. It could pick the line with the most to give.
 - A line that is right does not mark its empty cells by itself.
 - R and the arrow keys act at once, also in the middle of a level, and the cells so far are lost.
-- The helpers are copies of pgliquidsort at commit 17593dc: mix_color(), create_round_rect(),
-  create_star(), pick_font_family(), get_system_theme(), enable_dpi_awareness(), set_title_bar(),
-  get_monitor(), get_key() and load_progress(). The themes, the Dark mode switch, the Controls card
-  and run_smoke_test() follow it too, but changed for this game. A later fix there can be copied
-  over from that commit on.
+- The helpers are copies of pgliquidsort at commit 17593dc, except load_progress(): it is newer
+  than pgliquidsort's (since 21/12) and drops a level or stars of the wrong type. The copies are
+  mix_color(), create_round_rect(), create_star(), pick_font_family(), get_system_theme(),
+  enable_dpi_awareness(), set_title_bar(), get_monitor() and get_key(). The themes, the Dark mode
+  switch, the Controls card and run_smoke_test() follow it too, but changed for this game. A later
+  fix there can be copied over from that commit on.
 - Ten games each keep their own copy of the same helpers: pgarrowuntangle, pgblockfall,
   pgliquidsort, pgpipeconnect and the six new ones (pgslideout, pgnonogram, pgbridges, pglaser,
   pgminefield, pgslidetiles). The helpers copied here are the themes and the Dark mode switch,
