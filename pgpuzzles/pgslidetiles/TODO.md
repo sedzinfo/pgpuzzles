@@ -1,0 +1,35 @@
+# TODO
+
+- The helpers of the window are copies of pgliquidsort at commit 17593dc: the themes and the Dark
+  mode switch, get_system_theme(), enable_dpi_awareness(), set_title_bar(), get_monitor(),
+  get_key(), pick_font_family(), create_round_rect(), create_star(), mix_color(), load_progress(),
+  the Controls card and run_smoke_test() (changed to play this game). A later fix in pgliquidsort
+  can be copied over from there.
+- Ten games each keep their own copy of the same helpers: pgarrowuntangle, pgblockfall,
+  pgliquidsort, pgpipeconnect and the six new ones (pgslideout, pgnonogram, pgbridges, pglaser,
+  pgminefield, pgslidetiles). The TODO.md files of the older games already list fixes that were
+  made only in pgliquidsort, so the copies drift apart. The idea: one script that copies these
+  helpers from one source into every pg* game, so that each game stays a single file. Not done yet.
+- The workflow build-exe.yml has not run yet: check its first run after the first push. The game
+  has not been run on Windows, and neither has the .exe or the Greek keyboard layout.
+- The game has only been run under Xvfb, never on a real desktop: play a level on Linux once,
+  with the mouse and the arrow keys, and check the size of the window on a monitor of your own.
+- The difficulty of a level is its fewest moves, which is exact. How hard a level feels is not: a
+  board of 4 by 4 needs more moves than one of 3 by 3 to be as hard, and the first 4 by 4 level
+  (23 moves) may feel easier than the last 3 by 3 level (22 moves). Check the order by playing.
+  `SMALL_LEVELS`, `SMALL_FEWEST` and `LARGE_FEWEST` in make_levels.py set it.
+- The limits for the stars (`STAR_LIMITS` in pgslidetiles.py) are a first guess: check whether three
+  stars are too easy or too hard to get. A click that slides several tiles counts a move for each
+  tile; check that this feels fair.
+- There are no boards of 5 by 5. The search for the fewest moves of such a board with the Manhattan
+  distance and the linear conflict is far too slow in Python, and levels.txt writes a tile as one
+  digit in base 16. A pattern database would be needed.
+- The hint is exact only on boards of 3 by 3. On a board of 4 by 4 it follows the stored way while
+  you are on it, looks for a short way back to it (at most 30,000 positions), and otherwise
+  searches loosely for at most `HINT_SECONDS`. The time was measured on a busy machine: it came
+  back within about 0.1 seconds for all positions tried, but a slower computer may need more.
+  If that search runs out of time, the hint leads toward the position nearest to the end.
+- make_levels.py takes about three minutes with 3 processes. The levels of 4 by 4 above 44 moves
+  would take much longer.
+- The 4 by 4 levels in levels.txt were made once with SEED 0; a run again gives the same file.
+- R restarts the level at once, also in the middle of a level, and the moves made so far are lost.
