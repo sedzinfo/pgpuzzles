@@ -36,3 +36,5 @@
   The TODO.md files of the older games already list fixes that were made only in pgliquidsort, so
   the copies drift apart. The idea: one script that copies these helpers from one source into every
   pg* game, so that each game stays a single file. Not done yet.
+- Since 21/12 a second mouse button during a stroke is ignored, and E on a cleared level shows its
+  question. Both were tested only with stand-ins for the window: try them with a real mouse.
