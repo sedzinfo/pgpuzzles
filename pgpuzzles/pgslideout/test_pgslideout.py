@@ -5,13 +5,14 @@ import math
 import random
 import sys
 import tempfile
+import tkinter as tk
 import unittest
 from collections import deque
 from pathlib import Path
 from types import SimpleNamespace
 
 from pgslideout import (
-    LEVELS_FILE, STAR_LIMITS, Block, Game, find_range, get_cells, get_key, is_valid, load_progress, mix_color,
+    LEVELS_FILE, TIPS, App, STAR_LIMITS, Block, Game, find_range, get_cells, get_key, is_valid, load_progress, mix_color,
     read_board, read_level, read_levels, solve,
 )
 from make_levels import MOST_POSITIONS, write_board
@@ -94,6 +95,33 @@ class TestRules(unittest.TestCase):
         self.assertEqual(game.moves, 1)
         game.slide(0, 2, same=True)
         self.assertEqual(game.moves, 2)
+
+    def test_a_drag_then_an_arrow_the_same_way_are_two_moves(self):
+        game = make_game("KK..../....../....../....../....../......")
+        game.slide(0, 1)
+        game.slide(0, 2, same=True)
+        self.assertEqual(game.moves, 2)
+
+    def test_a_click_between_arrows_starts_a_new_move(self):
+        game = make_game("KK..../....../....../....../....../......")
+        game.slide(0, 1, same=True)
+        game.last = None
+        game.slide(0, 2, same=True)
+        self.assertEqual(game.moves, 2)
+
+    def test_hint_undo_and_restart_end_a_run_of_arrows(self):
+        game = make_game("KK..../....../....../....../....../......")
+        game.slide(0, 1, same=True)
+        game.hint()
+        game.slide(0, 2, same=True)
+        self.assertEqual(game.moves, 2)
+        game.slide(0, 3, same=True)
+        game.undo()
+        game.slide(0, 3, same=True)
+        self.assertEqual(game.moves, 3)
+        game.start()
+        game.slide(0, 1, same=True)
+        self.assertEqual(game.moves, 1)
 
     def test_undo_takes_back_a_slide_but_the_move_still_counts(self):
         game = make_game("KK.a../....../....../....../....../......")
@@ -277,6 +305,35 @@ class TestProgress(unittest.TestCase):
         saved["positions"] = [0] * len(saved["positions"])
         self.assertFalse(game.resume(saved))
 
+    def test_load_progress_drops_values_of_the_wrong_type(self):
+        cases = [
+            ('{"level": 3.0}', {}),
+            ('{"level": "3"}', {}),
+            ('{"level": true}', {}),
+            ('{"stars": []}', {}),
+            ('{"stars": "abc"}', {}),
+            ('{"stars": null}', {}),
+            ('{"level": 3, "stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "5": "2", "x": 2, "6": true, "7": 1}}',
+             {"level": 3, "stars": {"1": 3, "7": 1}}),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for text, expected in cases:
+                path.write_text(text, encoding="utf-8")
+                self.assertEqual(load_progress(path), expected, text)
+
+    def test_app_starts_with_a_damaged_progress_file(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            for text in ('{"level": 3.0, "stars": []}', '{"level": 2, "board": 5, "stars": {"1": "x"}}'):
+                path.write_text(text, encoding="utf-8")
+                App(tk.Toplevel(root), path)
+
     def test_load_progress_survives_bad_files(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "progress.json"
@@ -287,6 +344,84 @@ class TestProgress(unittest.TestCase):
             self.assertEqual(load_progress(path), {})
             path.write_text('{"level": 3}', encoding="utf-8")
             self.assertEqual(load_progress(path), {"level": 3})
+
+
+class TestErase(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / "progress.json"
+        self.app = App(self.root, self.path)
+        self.app.progress["stars"] = {"1": 3}
+
+    def press(self, key):
+        self.app.on_key(SimpleNamespace(keysym=key, keycode=0))
+
+    def test_two_e_in_a_row_erase_the_stars(self):
+        self.press("e")
+        self.assertEqual(self.app.message, TIPS["erase"])
+        self.press("e")
+        self.assertNotIn("stars", self.app.progress)
+
+    def test_any_other_key_takes_the_question_back(self):
+        for other in ("t", "h", "u", "right", "x"):
+            self.press("e")
+            self.press(other)
+            self.assertNotEqual(self.app.message, TIPS["erase"], other)
+            self.assertIn("stars", self.app.progress, other)
+
+    def test_shift_before_e_keeps_the_question(self):
+        self.press("e")
+        self.press("Shift_L")
+        self.press("E")
+        self.assertNotIn("stars", self.app.progress)
+
+    def test_a_click_takes_the_question_back(self):
+        self.press("e")
+        self.app.on_press(SimpleNamespace(x=1, y=1))
+        self.press("e")
+        self.assertIn("stars", self.app.progress)
+
+    def test_a_click_on_the_switch_takes_the_question_back(self):
+        x0, y0, x1, y1 = self.app.switch_box
+        self.press("e")
+        self.app.on_press(SimpleNamespace(x=(x0 + x1) / 2, y=(y0 + y1) / 2))
+        self.root.update()
+        self.press("e")
+        self.assertIn("stars", self.app.progress)
+
+    def test_a_drag_then_an_arrow_the_same_way_are_two_moves_in_the_window(self):
+        app = self.app
+        app.game = make_game("KK..../....../....../....../....../......")
+        app.reset_board()
+        y = app.grid_top + 0.5 * app.cell
+        x0, x1 = app.grid_left + 0.5 * app.cell, app.grid_left + 1.5 * app.cell
+        app.on_press(SimpleNamespace(x=x0, y=y))
+        app.on_drag(SimpleNamespace(x=x1, y=y))
+        app.on_release(SimpleNamespace(x=x1, y=y))
+        self.assertEqual((app.game.positions, app.game.moves), ((1,), 1))
+        self.press("right")
+        self.assertEqual((app.game.positions, app.game.moves), ((2,), 2))
+        self.press("right")
+        self.assertEqual((app.game.positions, app.game.moves), ((3,), 2))
+
+    def test_arrow_click_away_click_again_arrow_are_two_moves(self):
+        app = self.app
+        app.game = make_game("KK..../....../....../....../....../......")
+        app.reset_board()
+        x, y = app.grid_left + 0.5 * app.cell, app.grid_top + 0.5 * app.cell
+        click = lambda x, y: (app.on_press(SimpleNamespace(x=x, y=y)), app.on_release(SimpleNamespace(x=x, y=y)))
+        click(x, y)
+        self.press("right")
+        click(x, y + 3 * app.cell)
+        click(x + app.cell, y)
+        self.press("right")
+        self.assertEqual(app.game.moves, 2)
 
 
 class TestHelpers(unittest.TestCase):

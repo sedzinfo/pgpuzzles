@@ -10,6 +10,8 @@
   get_system_theme(), enable_dpi_awareness(), set_title_bar(), get_monitor(), get_key(),
   pick_font_family(), mix_color(), create_round_rect(), create_star(), load_progress(), the window
   scaling in App and run_smoke_test(). A later fix there can be copied over from that commit.
+  Exception: load_progress() here is newer than pgliquidsort's (since 21/12): it drops a level or
+  stars of the wrong type.
 - Ten games each keep their own copy of the same helpers: pgarrowuntangle, pgblockfall,
   pgliquidsort, pgpipeconnect and the six new ones (pgslideout, pgnonogram, pgbridges, pglaser,
   pgminefield, pgslidetiles). The TODO.md files of the older games already list fixes that were
@@ -33,7 +35,8 @@
   slide as far as they can.
 - A block that is dragged follows the pointer along its line only: if the pointer leaves the board
   while the button is down, the block stays at the last cell it reached.
-- The key block always lies across, in the middle row, and the exit is always in the right wall.
+- The key block always lies across, in the middle of the board (row 3 of 6, row 4 of 7), and the
+  exit is always in the right wall.
   A board with the exit elsewhere would need a rotated board in the Game.
 - R, the arrow keys and Page Up / Page Down act at once, also in the middle of a level, and the
   moves made so far are lost.

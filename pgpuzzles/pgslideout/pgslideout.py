@@ -236,12 +236,26 @@ def get_key(event):
 
 
 def load_progress(path):
-    """Returns what the game saved in a file, or an empty dictionary if it can't be read."""
+    """Returns what the game saved in a file, or an empty dictionary if it can't be read.
+
+    A level that is not a whole number, and stars that are not whole numbers from 1 to 3 by level, are
+    left out, so that a damaged or hand-edited file can't stop the game from starting.
+    """
     try:
         progress = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return progress if isinstance(progress, dict) else {}
+    if not isinstance(progress, dict):
+        return {}
+    if type(progress.get("level")) is not int:
+        progress.pop("level", None)
+    stars = progress.get("stars")
+    if not isinstance(stars, dict):
+        progress.pop("stars", None)
+    else:
+        progress["stars"] = {key: value for key, value in stars.items()
+                             if key.isdigit() and type(value) is int and 1 <= value <= 3}
+    return progress
 
 
 
@@ -454,8 +468,8 @@ class Game:
     def slide(self, index, place, same=False):
         """Slides a block to a start. Returns what happened, or None if the rules don't allow it.
 
-        With same, the slide goes on with the one before it, if that moved this block the same way,
-        so that a run of arrow keys is one move.
+        With same, the slide goes on with the one before it, if that moved this block the same way
+        and nothing else happened in between, so that a run of arrow keys is one move.
         """
         low, high = self.get_range(index)
         start = self.positions[index]
@@ -465,7 +479,7 @@ class Game:
         if not (same and self.last == (index, way)):
             self.history.append(self.positions)
             self.moves += 1
-        self.last = index, way
+        self.last = (index, way) if same else None
         self.positions = self.positions[:index] + (place,) + self.positions[index + 1:]
         self.plan = self.plan[1:] if self.plan[:1] == [(index, place)] else []
         return SimpleNamespace(index=index, before=start, after=place, won=self.won)
@@ -484,6 +498,7 @@ class Game:
         if not self.plan:
             return None
         # Asking again about the same position is free.
+        self.last = None
         self.hinted.add(self.positions)
         return self.plan[0]
 
@@ -667,6 +682,8 @@ class App:
 
     def on_press(self, event):
         g = self.game
+        g.last = None
+        self.cancel_erase()
         if "switch" in self.canvas.gettags("current"):
             # The switch is not part of the board: it must not move a block or open a level.
             self.toggle_theme()
@@ -731,9 +748,18 @@ class App:
         self.animate()
         return True
 
+    def cancel_erase(self):
+        """Takes back the question whether to erase the progress."""
+        if self.message == TIPS["erase"]:
+            self.message = ""
+            self.draw_numbers()
+
     def on_key(self, event):
         g = self.game
         key = get_key(event)
+        # Any key but a second E, or a modifier on its way to E, takes the question back.
+        if key != "e" and not key.startswith(("shift", "control", "alt", "caps")):
+            self.cancel_erase()
         if key == "escape":
             self.root.destroy()
         elif key == "t":
