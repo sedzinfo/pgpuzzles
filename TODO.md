@@ -38,6 +38,9 @@
 - Keep a high score, the chosen theme and the landing guide setting between games (for example
   in a small JSON file next to the game).
 - A piece locks as soon as it can't fall: there is no lock delay to slide it at the last moment.
+- The screenshots show the title bar of the window, and those of the other games don't, so they
+  stand out a little among the pictures of the games in the top README. Take them again without
+  it.
 - A file next to the game is the wrong place to save in now: an installed copy keeps the game in
   site-packages, and Puzzles.exe in a folder that it removes when it closes. The other games save
   in a file in the home folder (`PROGRESS_FILE`) and read it with `load_progress()` from

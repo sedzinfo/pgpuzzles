@@ -106,7 +106,80 @@ The executable is written to dist\Puzzles.exe.
 
 <img src="screenshots/dark.png" alt="The launcher in the dark theme: a card for each of the ten games, with the level and the stars of the games that were played, and Liquid Sort chosen" width="49%"> <img src="screenshots/light.png" alt="The launcher in the light theme" width="49%">
 
-The README of each game has pictures of it.
+The pictures of the games follow your GitHub theme, dark or light. The README of each game shows both.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgarrowuntangle"><b>Arrow Untangle</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgarrowuntangle/screenshots/dark.png">
+        <img src="pgpuzzles/pgarrowuntangle/screenshots/light.png" alt="Arrow Untangle: a board of arrows" width="100%">
+      </picture>
+    </td>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgblockfall"><b>Blockfall</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgblockfall/screenshots/dark.png">
+        <img src="pgpuzzles/pgblockfall/screenshots/light.png" alt="Blockfall: a game in play, with the held shape, the next shapes and the score at the sides" width="100%">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgbridges"><b>Bridges</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgbridges/screenshots/dark.png">
+        <img src="pgpuzzles/pgbridges/screenshots/light.png" alt="Bridges: islands joined by bridges, with more bridges still to place" width="100%">
+      </picture>
+    </td>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pglaser"><b>Laser</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pglaser/screenshots/dark.png">
+        <img src="pgpuzzles/pglaser/screenshots/light.png" alt="Laser: red and blue beams across a grid with mirrors, a splitter, walls and dark cells" width="100%">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgliquidsort"><b>Liquid Sort</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgliquidsort/screenshots/dark.png">
+        <img src="pgpuzzles/pgliquidsort/screenshots/light.png" alt="Liquid Sort: tubes of colored layers, one of them wrapped" width="100%">
+      </picture>
+    </td>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgminefield"><b>Minefield</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgminefield/screenshots/dark.png">
+        <img src="pgpuzzles/pgminefield/screenshots/light.png" alt="Minefield: a grid in play, with open numbers and a hint that marks a safe cell" width="100%">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgnonogram"><b>Nonogram</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgnonogram/screenshots/dark.png">
+        <img src="pgpuzzles/pgnonogram/screenshots/light.png" alt="Nonogram: a level with some cells filled in blue, others marked, and a hint ringed" width="100%">
+      </picture>
+    </td>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgpipeconnect"><b>Pipe Connect</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgpipeconnect/screenshots/dark.png">
+        <img src="pgpuzzles/pgpipeconnect/screenshots/light.png" alt="Pipe Connect: a board on which some of the colors are joined by pipes" width="100%">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgslideout"><b>Slide Out</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgslideout/screenshots/dark.png">
+        <img src="pgpuzzles/pgslideout/screenshots/light.png" alt="Slide Out: a board of blocks with the red key block" width="100%">
+      </picture>
+    </td>
+    <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgslidetiles"><b>Slide Tiles</b></a><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgslidetiles/screenshots/dark.png">
+        <img src="pgpuzzles/pgslidetiles/screenshots/light.png" alt="Slide Tiles: a frame of 4 by 4 numbered tiles in a wash of colors" width="100%">
+      </picture>
+    </td>
+  </tr>
+</table>
 
 ## Development
 
