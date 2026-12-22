@@ -1,4 +1,5 @@
-"""Tests of the rules, the solver and the levels. Run them with `python -m unittest` in this folder."""
+"""Tests of the rules, the solver and the levels. Run them with
+`python -m unittest pgpuzzles.pgbridges.test_pgbridges` in the top folder of the repository."""
 
 import json
 import random
@@ -7,12 +8,12 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from pgbridges import (
+from pgpuzzles.pgbridges.pgbridges import (
     ALL, DIRECTIONS, HIGH, LEVELS_FILE, LOW, MOST_COLUMNS, MOST_ROWS, STAR_LIMITS, Game, count_bridges,
     App, TIPS, find_hint, find_solutions, get_key, is_connected, is_valid, load_progress, make_net, propagate, rate_level,
     read_level, read_levels, reduce_by_logic,
 )
-from make_levels import (
+from pgpuzzles.pgbridges.make_levels import (
     FEWEST_MOVES, FIRST_SIZE, HEADER, LAST_SIZE, LEVELS, get_aim, get_moves, get_size, grow_bridges, make_candidate, make_board,
     repair_board,
 )

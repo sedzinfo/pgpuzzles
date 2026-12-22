@@ -1,4 +1,6 @@
-"""Tests of the game rules. Run them with `python -m unittest` in this folder."""
+"""Tests of the game rules. Run them with
+`python -m unittest pgpuzzles.pgarrowuntangle.test_pgarrowuntangle` in the top folder of the
+repository."""
 
 import functools
 import random
@@ -8,7 +10,7 @@ import tkinter as tk
 import unittest
 from types import SimpleNamespace
 
-from pgarrowuntangle import (
+from pgpuzzles.pgarrowuntangle.pgarrowuntangle import (
     HARDEST_LEVEL, LIVES, STEP, TOLERANCE, App, Arrow, Game, compute_difficulty, compute_effort, count_turns,
     generate_arrows, get_key, get_level_settings, get_path_points, mix_color,
 )

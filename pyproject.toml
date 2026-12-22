@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pgpuzzles"
+version = "0.1.0"
+description = "Ten puzzle games in Python and tkinter, and a launcher to start them"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Dimitrios Zacharatos", email = "dzacharatos@hotmail.com" }]
+keywords = ["game", "puzzle", "tkinter"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Games/Entertainment :: Puzzle Games",
+]
+
+[project.urls]
+Homepage = "https://github.com/sedzinfo/pgpuzzles"
+
+# Each command opens a window without a console: the launcher, and each game on its own.
+[project.gui-scripts]
+pgpuzzles = "pgpuzzles.launcher:main"
+pgarrowuntangle = "pgpuzzles.pgarrowuntangle.pgarrowuntangle:main"
+pgblockfall = "pgpuzzles.pgblockfall.pgblockfall:main"
+pgbridges = "pgpuzzles.pgbridges.pgbridges:main"
+pglaser = "pgpuzzles.pglaser.pglaser:main"
+pgliquidsort = "pgpuzzles.pgliquidsort.pgliquidsort:main"
+pgminefield = "pgpuzzles.pgminefield.pgminefield:main"
+pgnonogram = "pgpuzzles.pgnonogram.pgnonogram:main"
+pgpipeconnect = "pgpuzzles.pgpipeconnect.pgpipeconnect:main"
+pgslideout = "pgpuzzles.pgslideout.pgslideout:main"
+pgslidetiles = "pgpuzzles.pgslidetiles.pgslidetiles:main"
+
+[tool.setuptools.packages.find]
+include = ["pgpuzzles*"]
+
+# The levels of each game come with it.
+[tool.setuptools.package-data]
+"*" = ["levels.txt"]

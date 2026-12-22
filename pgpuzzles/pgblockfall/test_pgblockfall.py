@@ -1,10 +1,11 @@
-"""Tests of the game rules. Run them with `python -m unittest` in this folder."""
+"""Tests of the game rules. Run them with
+`python -m unittest pgpuzzles.pgblockfall.test_pgblockfall` in the top folder of the repository."""
 
 import sys
 import unittest
 from types import SimpleNamespace
 
-from pgblockfall import COLS, ROWS, Game, Piece, get_key, mix_color
+from pgpuzzles.pgblockfall.pgblockfall import COLS, ROWS, Game, Piece, get_key, mix_color
 
 
 class TestGame(unittest.TestCase):

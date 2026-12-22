@@ -3,7 +3,8 @@
 It deals many random boards, measures how hard each one is, and picks one for every level, so that
 each level is harder than the one before. The same SEED always gives the same levels.
 
-Run it with `python make_levels.py`. It uses half of the processors and takes a few minutes.
+Run it with `python -m pgpuzzles.pgliquidsort.make_levels` in the top folder of the repository. It
+uses half of the processors and takes a few minutes.
 """
 
 import os
@@ -11,7 +12,7 @@ import random
 from collections import Counter, namedtuple
 from concurrent.futures import ProcessPoolExecutor
 
-from pgliquidsort import (
+from pgpuzzles.pgliquidsort.pgliquidsort import (
     LAYERS, LEVELS_FILE, Lock, count_run, find_closed, find_pours, get_beside, has_vines, is_finished, make_key,
     pour_liquid, solve,
 )

@@ -1,5 +1,7 @@
 # pgpipeconnect: Pipe Connect, a puzzle game of colored pipes in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 The board holds two dots of each color. Drag from a dot to the other dot of its color to connect
 them with a pipe. Pipes can't cross. A level is cleared when every two dots are connected and the
 pipes fill the whole board.
@@ -13,8 +15,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pgpipeconnect.py
+python -m pgpuzzles.pgpipeconnect
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pgpipeconnect` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -45,25 +50,9 @@ The game remembers the level, your best stars, the theme and the letters in the 
 
 ## Windows executable
 
-Every push builds PipeConnect.exe, which runs on Windows without Python. The GitHub Actions
-workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-PipeConnect-windows on the run's page under Actions. Download it while signed in to GitHub: it
-comes as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name PipeConnect pgpipeconnect.py
-```
-
-The executable is written to dist/PipeConnect.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pgpipeconnect` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -75,14 +64,14 @@ The rules are in the `Game` class and the window in `App`, so the rules can be t
 a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pgpipeconnect.test_pgpipeconnect
 ```
 
 The levels are in [levels.txt](levels.txt), one on each line. The top of the file explains how to
 read them. [make_levels.py](make_levels.py) makes this file in a few minutes:
 
 ```
-python make_levels.py
+python -m pgpuzzles.pgpipeconnect.make_levels
 ```
 
 It makes random boards: the pipes start as the rows of the board, and then take over parts of each
@@ -102,4 +91,4 @@ possible. The tests check this again with a different method, which counts all s
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

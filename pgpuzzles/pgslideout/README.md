@@ -1,5 +1,7 @@
 # pgslideout: Slide Out, a puzzle game of sliding blocks in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 Blocks 2 or 3 cells long lie on a board that has an exit in its right wall. Each block lies across
 or up and down, and slides only along its length, as far as the free cells let it. Slide the
 blocks out of the way until the red key block can leave through the exit. A move is one block
@@ -17,8 +19,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pgslideout.py
+python -m pgpuzzles.pgslideout
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pgslideout` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -51,25 +56,9 @@ there. To start again from level 1 without your stars, press E twice; the theme 
 
 ## Windows executable
 
-Every push builds SlideOut.exe, which runs on Windows without Python. The GitHub Actions
-workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-SlideOut-windows on the run's page under Actions. Download it while signed in to GitHub: it
-comes as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name SlideOut pgslideout.py
-```
-
-The executable is written to dist/SlideOut.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pgslideout` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -81,7 +70,7 @@ The rules are in the `Game` class and the window in `App`, so the rules can be t
 a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pgslideout.test_pgslideout
 ```
 
 The tests check the rules, the solver, the progress file and every level in levels.txt: that it
@@ -92,7 +81,7 @@ read them. [make_levels.py](make_levels.py) makes this file in about 20 minutes,
 `SEED`, so that it gives the same levels every time:
 
 ```
-nice -n 10 python make_levels.py
+nice -n 10 python -m pgpuzzles.pgslideout.make_levels
 ```
 
 It deals random boards of three kinds (6 × 6, 6 × 6 with a wall and 7 × 7) and improves each one
@@ -117,4 +106,4 @@ not the most there can be.
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

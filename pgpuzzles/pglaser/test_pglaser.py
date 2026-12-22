@@ -1,4 +1,5 @@
-"""Tests of the beam rules, the solver and the levels. Run them with `python -m unittest` in this folder."""
+"""Tests of the beam rules, the solver and the levels. Run them with
+`python -m unittest pgpuzzles.pglaser.test_pglaser` in the top folder of the repository."""
 
 import itertools
 import json
@@ -10,8 +11,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from make_levels import NEW_TWISTS, build, choose_twists, get_size
-from pglaser import (
+from pgpuzzles.pglaser.make_levels import NEW_TWISTS, build, choose_twists, get_size
+from pgpuzzles.pglaser.pglaser import (
     ARROWS, LEVELS_FILE, App, get_lit_color, STAR_LIMITS, Game, SearchLimit, get_key, get_solution, is_cleared, is_turning, load_progress, normalize_token,
     read_level, read_levels, solve, trace_beams, turn_token, write_level,
 )

@@ -3,21 +3,24 @@
 Click an arrow to slide it off the board the way its head points. It leaves only if nothing
 stands in its way; if something does, it bumps into it and you lose a life.
 
-Run it with `python pgarrowuntangle.py`. It needs only the Python standard library.
-With `--smoke-test` it plays by itself for a few seconds and closes, as the build workflow runs it.
+Run it with `python -m pgpuzzles.pgarrowuntangle` in the top folder of the repository. It needs only
+the Python standard library and pgpuzzles/helpers.py. With `--smoke-test` it plays by itself for a
+few seconds and closes, as the build workflow runs it.
 """
 
-import ctypes
 import functools
 import math
 import random
-import re
-import subprocess
 import sys
 import time
 import tkinter as tk
 import tkinter.font as tkfont
 from types import SimpleNamespace
+
+from pgpuzzles.helpers import (
+    create_round_rect, enable_dpi_awareness, get_key, get_monitor, get_system_theme, mix_color,
+    pick_font_family, set_title_bar,
+)
 
 DIRECTIONS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 LIVES = 3
@@ -92,114 +95,6 @@ CONTROLS = [
     (["T"], "Theme"),
     (["Esc"], "Quit"),
 ]
-
-
-def mix_color(color, other, amount):
-    """Returns color moved toward other: amount 0 gives color, 1 gives other."""
-    start = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
-    end = [int(other[i:i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(a + (b - a) * amount):02x}" for a, b in zip(start, end))
-
-
-def create_round_rect(canvas, x0, y0, x1, y1, radius, **options):
-    """Draws a rectangle with rounded corners on a canvas and returns its id."""
-    r = radius
-    points = [
-        x0 + r, y0, x0 + r, y0, x1 - r, y0, x1 - r, y0, x1, y0,
-        x1, y0 + r, x1, y0 + r, x1, y1 - r, x1, y1 - r, x1, y1,
-        x1 - r, y1, x1 - r, y1, x0 + r, y1, x0 + r, y1, x0, y1,
-        x0, y1 - r, x0, y1 - r, x0, y0 + r, x0, y0 + r, x0, y0,
-    ]
-    return canvas.create_polygon(points, smooth=True, **options)
-
-
-def pick_font_family(root):
-    """Returns the first of a few clean fonts that is installed."""
-    installed = set(tkfont.families(root))
-    for family in ("Segoe UI", "SF Pro Text", "Helvetica Neue", "Ubuntu", "Cantarell", "DejaVu Sans"):
-        if family in installed:
-            return family
-    return "Helvetica"
-
-
-def get_system_theme():
-    """Returns "light" or "dark", as Windows is set for apps, and "dark" elsewhere."""
-    if sys.platform == "win32":
-        try:
-            import winreg
-
-            path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
-                light, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
-            return "light" if light else "dark"
-        except OSError:
-            pass
-    return "dark"
-
-
-def enable_dpi_awareness():
-    """Asks Windows to draw the window at the screen's own resolution, so text is sharp."""
-    if sys.platform == "win32":
-        try:
-            ctypes.windll.shcore.SetProcessDpiAwareness(1)
-        except (AttributeError, OSError):
-            pass
-
-
-def set_title_bar(root, dark):
-    """Makes the title bar dark or light on Windows 10 and 11."""
-    if sys.platform != "win32":
-        return
-    try:
-        root.update_idletasks()
-        hwnd = int(root.wm_frame(), 16)
-        value = ctypes.c_int(1 if dark else 0)
-        # DWMWA_USE_IMMERSIVE_DARK_MODE is 20, and was 19 before Windows 10 20H1.
-        for attribute in (20, 19):
-            result = ctypes.windll.dwmapi.DwmSetWindowAttribute(
-                hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value)
-            )
-            if result == 0:
-                break
-    except (AttributeError, OSError, ValueError):
-        pass
-
-
-def get_monitor(root):
-    """Returns the left, top, width and height of the monitor under the mouse pointer.
-
-    Tk sees only the whole desktop, which on Linux with several monitors spans all of them, so
-    there the monitors come from xrandr. Without it, the whole desktop counts as one monitor.
-    """
-    whole = (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
-    if not sys.platform.startswith("linux"):
-        return whole
-    try:
-        text = subprocess.run(
-            ["xrandr", "--listactivemonitors"], capture_output=True, text=True, timeout=2
-        ).stdout
-    except (OSError, subprocess.SubprocessError):
-        return whole
-    monitors = [
-        (int(x), int(y), int(w), int(h))
-        for w, h, x, y in re.findall(r"(\d+)/\d+x(\d+)/\d+\+(\d+)\+(\d+)", text)
-    ]
-    px, py = root.winfo_pointerxy()
-    for x, y, w, h in monitors:
-        if x <= px < x + w and y <= py < y + h:
-            return (x, y, w, h)
-    return monitors[0] if monitors else whole
-
-
-def get_key(event):
-    """Returns the name of the key that was pressed, such as "h" or "return".
-
-    Windows numbers the letter keys by their Latin letters in every keyboard layout, so H also works
-    while the key types another letter, as with a Greek layout.
-    """
-    if sys.platform == "win32" and ord("A") <= event.keycode <= ord("Z"):
-        return chr(event.keycode).lower()
-    return event.keysym.lower()
 
 
 def get_level_settings(level):

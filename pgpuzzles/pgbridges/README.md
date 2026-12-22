@@ -1,5 +1,7 @@
 # pgbridges: Bridges, a puzzle game of islands and bridges in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 The islands are circles with a number from 1 to 8. Join them with bridges: straight lines, across or
 up and down, between two islands that see each other. At most two bridges join the same two islands.
 Bridges can't cross each other or pass over an island. Every island needs as many bridges as its
@@ -14,8 +16,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pgbridges.py
+python -m pgpuzzles.pgbridges
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pgbridges` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -51,25 +56,9 @@ there. To start again from level 1 without your stars, press E twice; the theme 
 
 ## Windows executable
 
-Every push builds Bridges.exe, which runs on Windows without Python. The GitHub Actions
-workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-Bridges-windows on the run's page under Actions. Download it while signed in to GitHub: it
-comes as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name Bridges pgbridges.py
-```
-
-The executable is written to dist/Bridges.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pgbridges` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -81,14 +70,14 @@ The rules are in the `Game` class and the window in `App`, so the rules can be t
 a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pgbridges.test_pgbridges
 ```
 
 The levels are in [levels.txt](levels.txt), one on each line. The top of the file explains how to
 read them. [make_levels.py](make_levels.py) makes this file in 6 to 9 minutes, with 3 processes:
 
 ```
-nice -n 10 python make_levels.py
+nice -n 10 python -m pgpuzzles.pgbridges.make_levels
 ```
 
 For each level it grows 1,500 random boards of the size that the level aims for. A board starts as a
@@ -112,4 +101,4 @@ Boards with few double bridges are the hardest ones.
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

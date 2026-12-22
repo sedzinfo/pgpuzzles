@@ -1,5 +1,7 @@
 # pglaser: Laser, a puzzle game of mirrors and beams in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 A laser sends a beam across a grid. Click a mirror to turn it between / and \: the beam reflects
 off the mirrors and stops at walls and at the edge. Light every target to clear the level.
 
@@ -20,8 +22,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pglaser.py
+python -m pgpuzzles.pglaser
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pglaser` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -54,25 +59,9 @@ and the letters stay.
 
 ## Windows executable
 
-Every push builds Laser.exe, which runs on Windows without Python. The GitHub Actions workflow
-[build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-Laser-windows on the run's page under Actions. Download it while signed in to GitHub: it comes
-as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name Laser pglaser.py
-```
-
-The executable is written to dist/Laser.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pglaser` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -84,7 +73,7 @@ The rules are in the `Game` class and the window in `App`, so the rules can be t
 a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pglaser.test_pglaser
 ```
 
 The tests cover the reflections, splitters, colors and beams that go around in a loop, check the
@@ -94,7 +83,7 @@ The levels are in [levels.txt](levels.txt), one on each line. The top of the fil
 read them. [make_levels.py](make_levels.py) makes this file in under a minute:
 
 ```
-nice -n 10 python make_levels.py
+nice -n 10 python -m pgpuzzles.pglaser.make_levels
 ```
 
 `build()` makes a board that is already solved: it sends each beam across the grid, puts mirrors
@@ -113,4 +102,4 @@ the board, not of what a player finds hard: it is an estimate until it is checke
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

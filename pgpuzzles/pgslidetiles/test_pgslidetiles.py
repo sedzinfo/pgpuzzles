@@ -1,4 +1,6 @@
-"""Tests of the rules, the solver, the hints and the levels. Run them with `python -m unittest` in this folder."""
+"""Tests of the rules, the solver, the hints and the levels. Run them with
+`python -m unittest pgpuzzles.pgslidetiles.test_pgslidetiles` in the top folder of the
+repository."""
 
 import json
 import random
@@ -11,11 +13,11 @@ from itertools import permutations
 from pathlib import Path
 from types import SimpleNamespace
 
-from pgslidetiles import (
+from pgpuzzles.pgslidetiles.pgslidetiles import (
     LEVELS_FILE, Game, Level, count_line_conflicts, estimate_moves, find_route, follow_way, get_goal, get_key,
     get_neighbors, is_solvable, load_progress, make_route, mix_color, read_level, read_levels, solve, swap_gap,
 )
-from make_levels import LEVELS, SMALL_LEVELS, get_aim, make_small_boards, scramble
+from pgpuzzles.pgslidetiles.make_levels import LEVELS, SMALL_LEVELS, get_aim, make_small_boards, scramble
 
 LEVEL_LIST = read_levels()
 
@@ -378,7 +380,7 @@ class TestEraseQuestion(unittest.TestCase):
     def make_app(self):
         """Returns an App on a window that is never shown, and the places where it saves."""
         import tkinter
-        from pgslidetiles import TIPS, App
+        from pgpuzzles.pgslidetiles.pgslidetiles import TIPS, App
         try:
             root = tkinter.Tk()
         except tkinter.TclError:

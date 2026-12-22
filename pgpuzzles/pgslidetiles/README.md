@@ -1,5 +1,7 @@
 # pgslidetiles: Slide Tiles, a sliding tile puzzle in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 Numbered tiles lie in a square frame with one gap. Click a tile in the row or column of the gap
 to slide it, and the tiles between, into the gap. Put the tiles in order, 1 first and the gap in
 the last place, to clear the level.
@@ -14,8 +16,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pgslidetiles.py
+python -m pgpuzzles.pgslidetiles
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pgslidetiles` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -51,25 +56,9 @@ there. To start again from level 1 without your stars, press E twice; the theme 
 
 ## Windows executable
 
-Every push builds SlideTiles.exe, which runs on Windows without Python. The GitHub Actions
-workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-SlideTiles-windows on the run's page under Actions. Download it while signed in to GitHub: it
-comes as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name SlideTiles pgslidetiles.py
-```
-
-The executable is written to dist/SlideTiles.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pgslidetiles` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -81,7 +70,7 @@ The rules are in the `Game` class and the window in `App`, so the rules can be t
 a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pgslidetiles.test_pgslidetiles
 ```
 
 The tests take about half a minute. They check the rules, the parity rule for positions that can be
@@ -93,7 +82,7 @@ read them. [make_levels.py](make_levels.py) makes this file in about three minut
 `WORKERS` processes:
 
 ```
-nice -n 10 python make_levels.py
+nice -n 10 python -m pgpuzzles.pgslidetiles.make_levels
 ```
 
 Each level aims for a number of fewest moves, which rises from one level to the next: from 3 to 22
@@ -123,9 +112,10 @@ a window for it. Slide Tiles takes from it the way a position is a tuple with a 
 swap with, and the breadth-first search over all positions of 3 by 3. The search for larger
 boards, the hint and the game window are new. Nothing in that repository was changed.
 
-The themes, the Dark mode switch and the other helpers of the window are copies of those in the
-other games of the author, such as pgliquidsort.
+The themes and the Dark mode switch are copies of those in the other games of the author, such as
+pgliquidsort. The other helpers of the window are in [helpers.py](../helpers.py), which all the
+games of pgpuzzles share.
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

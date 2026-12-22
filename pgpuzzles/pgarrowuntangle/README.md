@@ -1,5 +1,7 @@
 # pgarrowuntangle: Arrow Untangle, a puzzle game of tangled arrows in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 The board is full of bent arrows. Click an arrow to slide it off the board the way its head
 points. It leaves only if nothing stands in its way; if another arrow does, it bumps into it and
 you lose one of your three lives. Clear the board to go to the next level.
@@ -15,8 +17,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pgarrowuntangle.py
+python -m pgpuzzles.pgarrowuntangle
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pgarrowuntangle` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -35,25 +40,9 @@ Press T, or click the Dark mode switch, to change it. The window sizes itself to
 
 ## Windows executable
 
-Every push builds ArrowUntangle.exe, which runs on Windows without Python. The GitHub Actions
-workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-ArrowUntangle-windows on the run's page under Actions. Download it while signed in to GitHub: it
-comes as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --name ArrowUntangle pgarrowuntangle.py
-```
-
-The executable is written to dist/ArrowUntangle.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pgarrowuntangle` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -65,7 +54,7 @@ The rules are in the `Game` class and the window in `App`, so the rules can be t
 a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pgarrowuntangle.test_pgarrowuntangle
 ```
 
 Each level aims for a difficulty: 4 for level 1 and 4 more for each level after it, up to 80 at
@@ -93,4 +82,4 @@ arrows into empty cells, where every arrow can still leave.
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

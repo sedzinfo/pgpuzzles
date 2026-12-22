@@ -6,13 +6,14 @@ at random and solved by solve(), an IDA* search with the Manhattan distance and 
 conflict, until one needs just as many moves as the level aims for. Each level aims for more moves
 than the one before. The same SEED always gives the same levels.
 
-Run it with `nice -n 10 python make_levels.py`. It uses WORKERS processes and takes a few minutes.
+Run it with `nice -n 10 python -m pgpuzzles.pgslidetiles.make_levels` in the top folder of the
+repository. It uses WORKERS processes and takes a few minutes.
 """
 
 import random
 from concurrent.futures import ProcessPoolExecutor
 
-from pgslidetiles import LEVELS_FILE, TooHard, get_goal, get_neighbors, solve, swap_gap
+from pgpuzzles.pgslidetiles.pgslidetiles import LEVELS_FILE, TooHard, get_goal, get_neighbors, solve, swap_gap
 
 SEED = 0
 LEVELS = 100

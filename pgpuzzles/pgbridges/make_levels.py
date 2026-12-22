@@ -4,14 +4,15 @@ It grows many random boards, keeps those that have exactly one solution, measure
 them is, and picks one for every level, so that each level is at least as hard as the one before.
 The same SEED always gives the same levels.
 
-Run it with `nice -n 10 python make_levels.py`. It uses WORKERS processes and takes a few minutes.
+Run it with `nice -n 10 python -m pgpuzzles.pgbridges.make_levels` in the top folder of the
+repository. It uses WORKERS processes and takes a few minutes.
 """
 
 import random
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from pgbridges import (
+from pgpuzzles.pgbridges.pgbridges import (
     DIRECTIONS, LEVELS_FILE, MOST_COLUMNS, MOST_ROWS, find_solutions, make_net, rate_level,
 )
 

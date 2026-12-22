@@ -1,4 +1,5 @@
-"""Tests of the rules, the solver, the levels and the progress file. Run them with `python -m unittest` in this folder."""
+"""Tests of the rules, the solver, the levels and the progress file. Run them with
+`python -m unittest pgpuzzles.pgslideout.test_pgslideout` in the top folder of the repository."""
 
 import json
 import math
@@ -12,11 +13,11 @@ from collections import deque
 from pathlib import Path
 from types import SimpleNamespace
 
-from pgslideout import (
+from pgpuzzles.pgslideout.pgslideout import (
     LEVELS_FILE, TIPS, App, STAR_LIMITS, Block, Game, find_range, get_cells, get_key, is_valid, load_progress, mix_color,
     read_board, read_level, read_levels, solve,
 )
-from make_levels import MOST_POSITIONS, MOST_TIMES, get_block_set, write_board
+from pgpuzzles.pgslideout.make_levels import MOST_POSITIONS, MOST_TIMES, get_block_set, write_board
 
 LEVELS = read_levels()
 LINES = [line for line in LEVELS_FILE.read_text(encoding="utf-8").splitlines() if line and line[0] != "#"]

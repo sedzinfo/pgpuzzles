@@ -4,7 +4,8 @@ It deals random boards and improves them by small changes, as long as the fewest
 a board, found by an exact search, do not fall. Then it picks a board for every level, so that each
 level is at least as hard as the one before. The same SEED always gives the same levels.
 
-Run it with `nice -n 10 python make_levels.py`. It uses WORKERS processors and takes a few minutes.
+Run it with `nice -n 10 python -m pgpuzzles.pgslideout.make_levels` in the top folder of the
+repository. It uses WORKERS processors and takes a few minutes.
 """
 
 import math
@@ -12,7 +13,7 @@ import random
 from collections import namedtuple
 from concurrent.futures import ProcessPoolExecutor
 
-from pgslideout import LEVELS_FILE, Block, get_cells, read_board, solve
+from pgpuzzles.pgslideout.pgslideout import LEVELS_FILE, Block, get_cells, read_board, solve
 
 SEED = 0
 LEVELS = 100

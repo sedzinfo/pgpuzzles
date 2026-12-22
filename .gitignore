@@ -1,0 +1,9 @@
+.RData
+.Rhistory
+__pycache__/
+# PyInstaller output (the executable is built by the workflow)
+build/
+dist/
+*.spec
+# What pip writes beside the code for an installed copy (pip install -e .)
+*.egg-info/

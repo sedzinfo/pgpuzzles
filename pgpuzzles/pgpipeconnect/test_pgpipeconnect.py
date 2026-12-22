@@ -1,4 +1,6 @@
-"""Tests of the rules and the levels. Run them with `python -m unittest` in this folder."""
+"""Tests of the rules and the levels. Run them with
+`python -m unittest pgpuzzles.pgpipeconnect.test_pgpipeconnect` in the top folder of the
+repository."""
 
 import random
 import sys
@@ -8,8 +10,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from make_levels import LAST_LEVELS, SHORTEST, compute_difficulty, get_ends, make_pipes
-from pgpipeconnect import (
+from pgpuzzles.pgpipeconnect.make_levels import LAST_LEVELS, SHORTEST, compute_difficulty, get_ends, make_pipes
+from pgpuzzles.pgpipeconnect.pgpipeconnect import (
     LEVELS_FILE, PIPES, App, Game, Level, cut_pipe, find_neighbors, get_key, get_part, load_progress, mix_color,
     read_level, read_levels, write_level,
 )

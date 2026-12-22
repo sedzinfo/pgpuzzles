@@ -1,4 +1,5 @@
-"""Tests of the rules, the solver and the levels. Run them with `python -m unittest` in this folder."""
+"""Tests of the rules, the solver and the levels. Run them with
+`python -m unittest pgpuzzles.pgminefield.test_pgminefield` in the top folder of the repository."""
 
 import json
 import sys
@@ -8,11 +9,11 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from pgminefield import (
+from pgpuzzles.pgminefield.pgminefield import (
     LEVELS_FILE, LIVES, TIPS, App, Game, Solver, count_mines, get_key, get_neighbors, load_progress, open_area, read_level,
     read_levels, solve_board,
 )
-from make_levels import LEVELS, measure
+from pgpuzzles.pgminefield.make_levels import LEVELS, measure
 
 LEVEL_LIST = read_levels()
 LINES = [line for line in LEVELS_FILE.read_text(encoding="utf-8").splitlines() if line and line[0] != "#"]

@@ -1,5 +1,7 @@
 # pgminefield: Minefield, a logic game of hidden mines in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 Mines hide under some cells of a grid. Click a cell to open it: it shows how many of the 8 cells
 around it hold a mine, and a 0 opens the cells around it too. Right click, or press F with the
 mouse over the cell, to put a flag where you are sure of a mine. Open every cell without a mine to
@@ -19,8 +21,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pgminefield.py
+python -m pgpuzzles.pgminefield
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pgminefield` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -58,25 +63,9 @@ there. To start again from level 1 without your stars, press E twice; the theme 
 
 ## Windows executable
 
-Every push builds Minefield.exe, which runs on Windows without Python. The GitHub Actions
-workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-Minefield-windows on the run's page under Actions. Download it while signed in to GitHub: it
-comes as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name Minefield pgminefield.py
-```
-
-The executable is written to dist/Minefield.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pgminefield` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -88,7 +77,7 @@ The rules and the solver are in the `Game` and `Solver` classes and the window i
 rules can be tested without a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pgminefield.test_pgminefield
 ```
 
 The tests also check every level: each must be cleared by logic alone from its opening, the
@@ -98,7 +87,7 @@ The levels are in [levels.txt](levels.txt), one on each line. The top of the fil
 read them. [make_levels.py](make_levels.py) makes this file in about two minutes:
 
 ```
-nice -n 10 python make_levels.py
+nice -n 10 python -m pgpuzzles.pgminefield.make_levels
 ```
 
 For each level it deals 40 random boards of the size and density the level aims for, with a
@@ -121,4 +110,4 @@ This is an estimate, not something measured with players.
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

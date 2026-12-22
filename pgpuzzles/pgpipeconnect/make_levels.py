@@ -3,7 +3,8 @@
 It makes many random boards, keeps those that have exactly one solution, measures how hard each of
 them is, and picks one for every level. The same SEED always gives the same levels.
 
-Run it with `python make_levels.py`. It uses half of the processors and takes a few minutes.
+Run it with `python -m pgpuzzles.pgpipeconnect.make_levels` in the top folder of the repository. It
+uses half of the processors and takes a few minutes.
 """
 
 import math
@@ -12,7 +13,7 @@ import random
 from collections import namedtuple
 from concurrent.futures import ProcessPoolExecutor
 
-from pgpipeconnect import LEVELS_FILE, PIPES, Level, find_neighbors, write_level
+from pgpuzzles.pgpipeconnect.pgpipeconnect import LEVELS_FILE, PIPES, Level, find_neighbors, write_level
 
 SEED = 0
 

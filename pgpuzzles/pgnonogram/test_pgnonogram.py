@@ -1,4 +1,5 @@
-"""Tests of the rules, the line solver and the levels. Run them with `python -m unittest` in this folder."""
+"""Tests of the rules, the line solver and the levels. Run them with
+`python -m unittest pgpuzzles.pgnonogram.test_pgnonogram` in the top folder of the repository."""
 
 import json
 import sys
@@ -7,8 +8,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from make_levels import PICTURES, compute_difficulty, make_level, write_level
-from pgnonogram import (
+from pgpuzzles.pgnonogram.make_levels import PICTURES, compute_difficulty, make_level, write_level
+from pgpuzzles.pgnonogram.pgnonogram import (
     TIPS, App, BOARD_HEIGHT, BOARD_WIDTH, CELL_SMALLEST, FILLED, LEVELS_FILE, MARGIN, MARKED, STRIP, UNKNOWN, Game, Hint, Level,
     fit_board, get_clues, get_columns, get_key, load_progress, mix_color, read_level, read_levels, solve_grid,
     solve_line,

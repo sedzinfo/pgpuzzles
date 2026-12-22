@@ -1,5 +1,7 @@
 # pgnonogram: Nonogram, a picture logic puzzle in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 The numbers beside each row and above each column give the lengths of the runs of filled cells in
 that line, in order. A 3 1 means a run of three filled cells, then at least one empty cell, then a
 run of one. Work out which cells are filled. When every line fits its numbers, the picture shows,
@@ -19,8 +21,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pgnonogram.py
+python -m pgpuzzles.pgnonogram
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pgnonogram` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -59,25 +64,9 @@ there. To start again from level 1 without your stars, press E twice; the theme 
 
 ## Windows executable
 
-Every push builds Nonogram.exe, which runs on Windows without Python. The GitHub Actions
-workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-Nonogram-windows on the run's page under Actions. Download it while signed in to GitHub: it
-comes as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name Nonogram pgnonogram.py
-```
-
-The executable is written to dist/Nonogram.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pgnonogram` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -89,7 +78,7 @@ The rules are in the `Game` class and the window in `App`, so the rules can be t
 a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pgnonogram.test_pgnonogram
 ```
 
 The levels are in [levels.txt](levels.txt), one on each line. The top of the file explains how to
@@ -97,7 +86,7 @@ read them. The pictures are drawn as text in [make_levels.py](make_levels.py), #
 and . for an empty one, and the script writes the file in a few seconds:
 
 ```
-python make_levels.py
+python -m pgpuzzles.pgnonogram.make_levels
 ```
 
 `solve_line()` is the line solver. For a row or a column it works out which cells are filled, or
@@ -118,4 +107,4 @@ level to the next, and the hints lead to the end.
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

@@ -5,7 +5,8 @@ only if the solver finds exactly one way to clear it. The solver's work is the d
 picks a board for every level, so that each level is at least as hard as the one before. The same
 SEED always gives the same levels.
 
-Run it with `nice -n 10 python make_levels.py`. It uses WORKERS processes.
+Run it with `nice -n 10 python -m pgpuzzles.pglaser.make_levels` in the top folder of the
+repository. It uses WORKERS processes.
 """
 
 import random
@@ -13,7 +14,7 @@ from collections import Counter, namedtuple
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 
-from pglaser import (
+from pgpuzzles.pglaser.pglaser import (
     ARROWS, LEVELS_FILE, TURNS, Game, Level, SearchLimit, is_cleared, is_turning, solve, trace_beams, turn_token,
     write_level,
 )

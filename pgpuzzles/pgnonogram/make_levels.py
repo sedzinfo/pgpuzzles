@@ -5,11 +5,12 @@ checks that the line solver finds the whole picture without guessing, which also
 the only solution, and measures how hard that is. The levels come in the order of that difficulty.
 Nothing is random, so it always writes the same levels. It takes a few seconds.
 
-Run it with `python make_levels.py`. If a picture can't be solved by logic, it stops and says
-which one: change a few cells of it until it can.
+Run it with `python -m pgpuzzles.pgnonogram.make_levels` in the top folder of the repository. If a
+picture can't be solved by logic, it stops and says which one: change a few cells of it until it
+can.
 """
 
-from pgnonogram import LEVELS_FILE, get_clues, get_columns, solve_grid
+from pgpuzzles.pgnonogram.pgnonogram import LEVELS_FILE, get_clues, get_columns, solve_grid
 
 HEADER = """\
 # The levels of Nonogram, made by make_levels.py. Each line is a level:

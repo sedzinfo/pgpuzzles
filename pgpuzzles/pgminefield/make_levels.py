@@ -5,7 +5,8 @@ the solver clears them from their opening by sure deductions alone, and measures
 Then it picks a board for every level and puts the levels in the order of their difficulty. The same
 SEED always gives the same levels.
 
-Run it with `nice -n 10 python make_levels.py`. It uses WORKERS processes and takes a few minutes.
+Run it with `nice -n 10 python -m pgpuzzles.pgminefield.make_levels` in the top folder of the
+repository. It uses WORKERS processes and takes a few minutes.
 """
 
 import os
@@ -13,7 +14,7 @@ import random
 from collections import namedtuple
 from concurrent.futures import ProcessPoolExecutor
 
-from pgminefield import LEVELS_FILE, get_neighbors, solve_board
+from pgpuzzles.pgminefield.pgminefield import LEVELS_FILE, get_neighbors, solve_board
 
 SEED = 0
 LEVELS = 100

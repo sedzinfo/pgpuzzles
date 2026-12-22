@@ -1,5 +1,7 @@
 # pgliquidsort: Liquid Sort, a puzzle game of colored liquids in Python
 
+One of the ten games of [pgpuzzles](../../README.md).
+
 The tubes hold layers of colored liquid. Click a tube and then another one to pour the color on
 top of the first into the second. A color goes only onto itself or into an empty tube. Sort the
 liquids until every tube holds one color.
@@ -17,8 +19,11 @@ The game needs only Python 3 with tkinter, which comes with Python on Windows an
 On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
 
 ```
-python pgliquidsort.py
+python -m pgpuzzles.pgliquidsort
 ```
+
+Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
+`python -m pgpuzzles`. Once pgpuzzles is installed, `pgliquidsort` starts it from any folder.
 
 | Key | Action |
 |---|---|
@@ -52,25 +57,9 @@ theme and the letters stay.
 
 ## Windows executable
 
-Every push builds LiquidSort.exe, which runs on Windows without Python. The GitHub Actions
-workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests, builds the file with
-PyInstaller, checks that it opens and plays, and keeps it for 30 days as the artifact
-LiquidSort-windows on the run's page under Actions. Download it while signed in to GitHub: it
-comes as a zip file.
-
-The executable is not signed, so Windows SmartScreen may warn the first time it runs: choose
-More info, then Run anyway. Some antivirus programs also block new unsigned programs they have
-not seen before. It is a single file that unpacks itself on start, so the first start can take
-a few seconds.
-
-To build it yourself on Windows:
-
-```
-pip install pyinstaller
-pyinstaller --onefile --windowed --add-data "levels.txt;." --name LiquidSort pgliquidsort.py
-```
-
-The executable is written to dist/LiquidSort.exe.
+Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
+see [its README](../../README.md#windows-executable). `Puzzles.exe pgliquidsort` starts this game
+without the launcher.
 
 ## Screenshots
 
@@ -82,14 +71,14 @@ The rules are in the `Game` class and the window in `App`, so the rules can be t
 a window:
 
 ```
-python -m unittest
+python -m unittest pgpuzzles.pgliquidsort.test_pgliquidsort
 ```
 
 The levels are in [levels.txt](levels.txt), one on each line. The top of the file explains how to
 read them. [make_levels.py](make_levels.py) makes this file in a few minutes:
 
 ```
-python make_levels.py
+python -m pgpuzzles.pgliquidsort.make_levels
 ```
 
 It deals 6,000 random boards, keeps those that can be solved and measures how hard each one is.
@@ -108,4 +97,4 @@ each level, which set the limits for the stars.
 
 ## License
 
-GPL-3: see [LICENSE](LICENSE).
+GPL-3: see [LICENSE](../../LICENSE).

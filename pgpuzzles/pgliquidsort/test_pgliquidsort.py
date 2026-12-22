@@ -1,4 +1,6 @@
-"""Tests of the rules, the levels and the shapes. Run them with `python -m unittest` in this folder."""
+"""Tests of the rules, the levels and the shapes. Run them with
+`python -m unittest pgpuzzles.pgliquidsort.test_pgliquidsort` in the top folder of the
+repository."""
 
 import json
 import math
@@ -11,12 +13,14 @@ from collections import Counter, deque
 from pathlib import Path
 from types import SimpleNamespace
 
-from pgliquidsort import (
+from pgpuzzles.pgliquidsort.pgliquidsort import (
     INSIDE, LAYER, LAYERS, LEVELS_FILE, LIQUIDS, TIPS, TUBE_DEPTH, TUBE_WIDTH, App, Game, clip_below, compute_area,
     count_runs, find_closed, find_pours, get_key, get_surface, get_tilt, is_finished, load_progress, mix_color,
     pour_liquid, read_level, read_levels, solve, turn_points,
 )
-from make_levels import COLORS, FIRST_COLORS, NEW_TWISTS, compute_difficulty, deal_tubes, make_locks, write_tube
+from pgpuzzles.pgliquidsort.make_levels import (
+    COLORS, FIRST_COLORS, NEW_TWISTS, compute_difficulty, deal_tubes, make_locks, write_tube,
+)
 
 LEVELS = read_levels()
 LINES = [line for line in LEVELS_FILE.read_text(encoding="utf-8").splitlines() if line and line[0] != "#"]
