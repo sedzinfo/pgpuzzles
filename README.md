@@ -82,8 +82,25 @@ python -m pgpuzzles.pgbridges
 Every push builds Puzzles.exe, which holds the launcher and all ten games and runs on Windows without
 Python. The GitHub Actions workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests,
 builds the file with PyInstaller, checks that the launcher and each game open and play, and keeps it
-for 30 days as the artifact Puzzles-windows on the run's page under Actions. Download it while signed
-in to GitHub: it comes as a zip file.
+for 30 days. To download it, sign in to GitHub, and then:
+
+1. Open the [successful builds](https://github.com/sedzinfo/pgpuzzles/actions/workflows/build-exe.yml?query=is%3Asuccess)
+   and click the newest one.
+2. At the bottom of its page, under Artifacts, click Puzzles-windows.
+3. Unzip the file you get, Puzzles-windows.zip: it holds Puzzles.exe.
+
+After 30 days the file of a build is gone. Then start a new build with Run workflow on the same page
+(this needs write access to the repository), or build the file yourself, as below.
+
+With the [GitHub CLI](https://cli.github.com/), signed in, these lines in PowerShell download the
+newest build:
+
+```
+$run = gh run list --repo sedzinfo/pgpuzzles --workflow build-exe.yml --status success --limit 1 --json databaseId -q '.[0].databaseId'
+gh run download $run --repo sedzinfo/pgpuzzles --name Puzzles-windows --dir "$HOME\Downloads\Puzzles-$run"
+```
+
+They unzip Puzzles.exe into a folder named after the build, such as Downloads\Puzzles-51024651334.
 
 `Puzzles.exe` opens the launcher, and `Puzzles.exe pgbridges` opens one game without it.
 
