@@ -4,8 +4,8 @@ Click an arrow to slide it off the board the way its head points. It leaves only
 stands in its way; if something does, it bumps into it and you lose a life.
 
 Run it with `python -m pgpuzzles.pgarrowuntangle` in the top folder of the repository. It needs only
-the Python standard library, pgpuzzles/helpers.py and pgpuzzles/window.py. With `--smoke-test` it plays by itself for a
-few seconds and closes, as the build workflow runs it.
+the Python standard library, pgpuzzles/helpers.py and pgpuzzles/window.py. With `--smoke-test` it
+plays by itself for a few seconds and closes, as the build workflow runs it.
 """
 
 import functools

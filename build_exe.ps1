@@ -198,8 +198,10 @@ try {
         Write-Host ('{0}: exit code {1}' -f $game, $process.ExitCode)
         if ($process.ExitCode -ne 0) { $failed += $game }
       } else {
-        # with the games it started, where PowerShell 7 can; Windows PowerShell 5.1 closes the program alone
-        try { $process.Kill($true) } catch { try { $process.Kill() } catch {} }
+        # with the games it started: on Windows taskkill closes the whole tree, also in Windows PowerShell
+        # 5.1, whose Kill() would close only the program and leave the game it started open
+        if ($onWindows) { & taskkill.exe /T /F /PID $process.Id *> $null }
+        else { try { $process.Kill($true) } catch { try { $process.Kill() } catch {} } }
         Write-Host ('{0}: still open after {1} seconds, closed' -f $game, $seconds)
         $failed += $game
       }

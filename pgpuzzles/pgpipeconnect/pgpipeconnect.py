@@ -352,6 +352,7 @@ class App(GameWindow):
         self.canvas.configure(cursor="hand2" if can_draw or on_switch else "")
 
     def on_press(self, event):
+        self.cancel_erase()
         if "switch" in self.canvas.gettags("current"):
             self.toggle_theme()
         elif self.game.won:
@@ -565,6 +566,7 @@ class App(GameWindow):
         c.create_text(
             (x0 + x1) / 2, y1 - s(INSET + MESSAGE / 2 - 7), text=message, fill=k["text"], font=f["body"], tags="numbers"
         )
+
 
 def run_smoke_test(root, app):
     """Plays by itself for a few seconds, then closes; returns the errors met."""

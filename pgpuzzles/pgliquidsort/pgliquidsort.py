@@ -331,7 +331,7 @@ class Game:
                 and len(hidden) == len(tubes)
                 and all(0 <= count <= len(tube) for count, tube in zip(hidden, tubes))
             )
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, OverflowError):
             return False
         if not fits:
             return False

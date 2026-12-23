@@ -38,7 +38,7 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Space or Enter | go to the next level when this one is cleared |
 | L | write a letter on colored lasers and targets, if some colors are hard to tell apart |
 | T | switch between the light and dark theme |
-| E | erase your stars and start again from level 1 (press it twice) |
+| E | erase your stars and saved boards, and start again from level 1 (press it twice) |
 | Esc | quit |
 
 A level starts with three stars. One goes out when you make more than 1.2 times the fewest

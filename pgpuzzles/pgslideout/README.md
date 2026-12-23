@@ -35,7 +35,7 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Left / Right | go to the level before or after this one, when no block is chosen (Page Up and Page Down always do); each level keeps its blocks as you left them |
 | Space or Enter | go to the next level when this one is cleared |
 | T | switch between the light and dark theme |
-| E | erase your stars and start again from level 1 (press it twice) |
+| E | erase your stars and saved boards, and start again from level 1 (press it twice) |
 | Esc | quit |
 
 A run of arrow keys that slides a block the same way counts as one move. Every level can be

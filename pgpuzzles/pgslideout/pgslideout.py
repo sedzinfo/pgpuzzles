@@ -75,7 +75,7 @@ CONTROLS = [
     (["U"], "Undo"),
     (["H"], "Hint"),
     (["R"], "Restart level"),
-    (["←", "→"], "Other level"),
+    (["PgUp", "PgDn"], "Other level"),
 ]
 
 # A block lies along a row (horizontal) or a column, which is its line. It is length cells long and
@@ -704,6 +704,7 @@ class App(GameWindow):
         c.create_text(
             (x0 + x1) / 2, y1 - s(26), text=self.message, fill=k["text"], font=f["body"], tags="numbers"
         )
+
 
 def run_smoke_test(root, app):
     """Plays by itself for a few seconds, then closes; returns the errors met."""

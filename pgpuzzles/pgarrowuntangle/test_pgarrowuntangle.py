@@ -198,6 +198,7 @@ class TestHelpers(unittest.TestCase):
         path = [(0, 0), (1, 0), (1, 1), (1, 2)]
         self.assertEqual(get_path_points(path, 0.5, 2.5), [(0.5, 0), (1, 0), (1, 1), (1, 1.5)])
 
+
 class TestWindow(unittest.TestCase):
     def setUp(self):
         try:

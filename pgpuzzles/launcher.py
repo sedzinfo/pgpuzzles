@@ -119,9 +119,15 @@ def get_folder():
     return Path(__file__).resolve().parent.parent
 
 
+COUNT_LIMIT = 10**9
+
+
 def is_count(value):
-    """Tells whether a value is a whole number above 0 (a True or a False is not one)."""
-    return type(value) is int and value > 0
+    """Tells whether a value is a whole number from 1 to 999,999,999 (a True or a False is not one).
+
+    A bigger number can only come from a file that was edited: its text would not fit on a card.
+    """
+    return type(value) is int and 0 < value < COUNT_LIMIT
 
 
 def get_progress(game, levels):
@@ -139,7 +145,11 @@ def get_progress(game, levels):
     level = progress.get("level")
     if not (level in range(1, levels + 1) if levels else is_count(level)):
         level = None
-    stars = sum(progress.get("stars", {}).values()) if level is not None and levels else None
+    stars = None
+    if level is not None and levels:
+        # Only the stars of levels the game has count: a file can hold others.
+        found = progress.get("stars", {}).items()
+        stars = sum(count for key, count in found if int(key) in range(1, levels + 1))
     best = progress.get("best")
     if not is_count(best):
         best = None
@@ -269,7 +279,7 @@ class App(Window):
         key = get_key(event)
         if self.handle_key(key):
             return
-        if key in ("return", "space", "kp_enter"):
+        if key in ("return", "space"):
             if self.selected is not None:
                 self.start_game(GAMES[self.selected])
         elif key in ("left", "right", "up", "down"):

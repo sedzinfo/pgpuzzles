@@ -412,6 +412,86 @@ class TestProgress(unittest.TestCase):
                 App(tk.Toplevel(root), path)
 
 
+class TestBoards(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "progress.json"
+
+    def saved(self):
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def lose(self, app):
+        for mine in sorted(app.game.mines)[:LIVES]:
+            app.open_cell(mine)
+        self.assertTrue(app.game.lost)
+        self.finish(app)
+
+    def finish(self, app):
+        """Ends the animation at once, so that the card is drawn."""
+        app.events.clear()
+        app.animate()
+
+    def overlay_texts(self, app):
+        canvas = app.canvas
+        return [canvas.itemcget(i, "text") for i in canvas.find_withtag("overlay") if canvas.type(i) == "text"]
+
+    def test_the_card_shows_when_the_lives_are_gone(self):
+        app = App(self.root, self.path)
+        self.assertEqual(self.overlay_texts(app), [])
+        self.lose(app)
+        self.assertEqual(self.overlay_texts(app), ["Out of lives", "Level 1", "Click or press R to try again"])
+
+    def test_a_lost_level_keeps_its_board_and_card_when_the_player_comes_back(self):
+        app = App(self.root, self.path)
+        self.lose(app)
+        app.open_level(2)
+        self.assertFalse(app.game.lost)
+        self.assertEqual(self.overlay_texts(app), [])
+        app.open_level(1)
+        self.assertTrue(app.game.lost)
+        self.assertIn("Out of lives", self.overlay_texts(app))
+        self.assertIn("1", self.saved()["boards"])
+
+    def test_r_drops_the_board_of_a_lost_level(self):
+        app = App(self.root, self.path)
+        self.lose(app)
+        app.on_key(SimpleNamespace(keysym="r", keycode=0))
+        self.assertFalse(app.game.lost)
+        self.assertEqual(self.overlay_texts(app), [])
+        self.assertEqual(self.saved()["boards"], {})
+
+    def test_a_cleared_level_drops_its_board(self):
+        app = App(self.root, self.path)
+        app.open_level(5)
+        g = app.game
+        app.show_hint()
+        self.assertIn("5", self.saved()["boards"])
+        for cell in range(g.width * g.height):
+            if cell not in g.mines and cell not in g.opened:
+                app.open_cell(cell)
+        self.assertTrue(g.won)
+        self.assertNotIn("5", self.saved()["boards"])
+
+    def test_the_old_single_board_is_read_once_as_the_board_of_its_level(self):
+        game = Game(2)
+        game.hint()
+        board = json.loads(json.dumps(game.get_board()))
+        self.path.write_text(json.dumps({"level": 2, "board": board}), encoding="utf-8")
+        app = App(self.root, self.path)
+        self.assertEqual(app.game.level, 2)
+        self.assertEqual(app.game.get_board(), board)
+        app.save_board()
+        saved = self.saved()
+        self.assertNotIn("board", saved)
+        self.assertEqual(saved["boards"], {"2": board})
+
+
 class TestErase(unittest.TestCase):
     def setUp(self):
         try:

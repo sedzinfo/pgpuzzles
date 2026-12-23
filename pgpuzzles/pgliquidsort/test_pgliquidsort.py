@@ -313,6 +313,13 @@ class TestProgress(unittest.TestCase):
         self.assertEqual(game.tubes, ("rbb", ""))
         self.assertTrue(game.resume(board))
 
+    def test_board_with_infinity_is_left_out(self):
+        game = make_game("rbb -")
+        board = game.get_board()
+        for other in ({**board, "pours": math.inf}, {**board, "hidden": [math.inf, 0]}):
+            self.assertFalse(game.resume(other), other)
+        self.assertTrue(game.resume(board))
+
     def test_load_progress_drops_values_of_the_wrong_type(self):
         cases = [
             ('{"level": 3.0}', {}),

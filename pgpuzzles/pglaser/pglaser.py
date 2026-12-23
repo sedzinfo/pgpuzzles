@@ -492,7 +492,7 @@ class App(GameWindow):
         elif key in ("left", "right"):
             self.open_level(g.level + (1 if key == "right" else -1))
         elif g.won:
-            if key in ("space", "return", "kp_enter"):
+            if key in ("space", "return"):
                 self.next_level()
         elif key in ("u", "backspace"):
             g.undo()

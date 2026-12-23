@@ -126,22 +126,26 @@ def get_key(event):
     """Returns the name of the key that was pressed, such as "u" or "left".
 
     Windows numbers the letter keys by their Latin letters in every keyboard layout, so U also works
-    while the key types another letter, as with a Greek layout.
+    while the key types another letter, as with a Greek layout. The Enter key of the number pad is
+    "return", as the other Enter key is.
     """
     if sys.platform == "win32" and ord("A") <= event.keycode <= ord("Z"):
         return chr(event.keycode).lower()
-    return event.keysym.lower()
+    key = event.keysym.lower()
+    return "return" if key == "kp_enter" else key
 
 
 def load_progress(path):
     """Returns what the game saved in a file, or an empty dictionary if it can't be read.
 
-    A level that is not a whole number, and stars that are not whole numbers from 1 to 3 by level, are
-    left out, so that a damaged or hand-edited file can't stop the game from starting.
+    A level that is not a whole number, and stars that are not whole numbers from 1 to 3 by level (a
+    level written in the digits 0 to 9), are left out, so that a damaged or hand-edited file can't stop
+    the game from starting.
     """
     try:
         progress = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
+        # A RecursionError comes from lists or dictionaries nested thousands deep.
         return {}
     if not isinstance(progress, dict):
         return {}
@@ -152,7 +156,7 @@ def load_progress(path):
         progress.pop("stars", None)
     else:
         progress["stars"] = {key: value for key, value in stars.items()
-                             if key.isdigit() and type(value) is int and 1 <= value <= 3}
+                             if key.isascii() and key.isdigit() and type(value) is int and 1 <= value <= 3}
     return progress
 
 

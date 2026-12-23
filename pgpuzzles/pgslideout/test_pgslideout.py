@@ -13,9 +13,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from pgpuzzles.pgslideout.pgslideout import (
-    LEVELS_FILE, TIPS, App, STAR_LIMITS, Block, Game, find_range, get_cells, is_valid, read_board, read_level, read_levels,
+    LEVELS_FILE, App, STAR_LIMITS, Block, Game, find_range, get_cells, is_valid, read_board, read_level, read_levels,
     solve,
 )
+from pgpuzzles.window import ERASE_TIP
 from pgpuzzles.pgslideout.make_levels import MOST_POSITIONS, MOST_TIMES, get_block_set, write_board
 
 LEVELS = read_levels()
@@ -366,6 +367,48 @@ class TestBoards(unittest.TestCase):
         app = App(self.root, self.path)
         self.assertEqual((app.game.level, app.game.moves), (3, 1))
 
+    def press(self, app, key):
+        app.on_key(SimpleNamespace(keysym=key, keycode=0))
+
+    def test_page_keys_keep_the_board_of_a_level(self):
+        app = App(self.root, self.path)
+        app.slide(*app.game.hint())
+        self.press(app, "next")
+        self.assertEqual(app.game.level, 2)
+        self.press(app, "prior")
+        self.assertEqual((app.game.level, app.game.moves), (1, 1))
+
+    def test_a_cleared_level_starts_fresh_when_visited_again(self):
+        app = App(self.root, self.path)
+        while not app.game.won:
+            app.slide(*app.game.hint())
+        self.press(app, "next")
+        self.assertEqual(app.game.level, 2)
+        self.press(app, "prior")
+        self.assertEqual((app.game.level, app.game.moves), (1, 0))
+
+    def test_left_and_right_change_level_only_with_no_block_chosen(self):
+        app = App(self.root, self.path)
+        self.press(app, "right")
+        self.assertEqual(app.game.level, 2)
+        self.press(app, "left")
+        self.assertEqual(app.game.level, 1)
+        app.selected = 0
+        self.press(app, "right")
+        self.assertEqual(app.game.level, 1)
+        self.press(app, "left")
+        self.assertEqual(app.game.level, 1)
+
+    def test_space_after_a_win_waits_for_the_exit(self):
+        app = App(self.root, self.path)
+        while not app.game.won:
+            app.slide(*app.game.hint())
+        self.press(app, "space")
+        self.assertEqual(app.game.level, 1)
+        app.exit_start -= 10
+        self.press(app, "space")
+        self.assertEqual(app.game.level, 2)
+
 
 class TestErase(unittest.TestCase):
     def setUp(self):
@@ -385,7 +428,7 @@ class TestErase(unittest.TestCase):
 
     def test_two_e_in_a_row_erase_the_stars(self):
         self.press("e")
-        self.assertEqual(self.app.message, TIPS["erase"])
+        self.assertEqual(self.app.message, ERASE_TIP)
         self.press("e")
         self.assertNotIn("stars", self.app.progress)
 
@@ -393,7 +436,7 @@ class TestErase(unittest.TestCase):
         for other in ("t", "h", "u", "right", "x"):
             self.press("e")
             self.press(other)
-            self.assertNotEqual(self.app.message, TIPS["erase"], other)
+            self.assertNotEqual(self.app.message, ERASE_TIP, other)
             self.assertIn("stars", self.app.progress, other)
 
     def test_shift_before_e_keeps_the_question(self):

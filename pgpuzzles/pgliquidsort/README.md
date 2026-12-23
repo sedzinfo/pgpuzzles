@@ -35,7 +35,7 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Space or Enter | go to the next level when this one is cleared |
 | L | write a letter on each color, if some are hard to tell apart |
 | T | switch between the light and dark theme |
-| E | erase your stars and start again from level 1 (press it twice) |
+| E | erase your stars and saved tubes, and start again from level 1 (press it twice) |
 | Esc | quit |
 
 Every level can be solved, and the same level always has the same tubes. H also works in the

@@ -37,7 +37,7 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Left / Right | go to the level before or after this one |
 | Space or Enter | go to the next level when this one is cleared |
 | T | switch between the light and dark theme |
-| E | erase your stars and start again from level 1 (press it twice) |
+| E | erase your stars and saved boards, and start again from level 1 (press it twice) |
 | Esc | quit |
 
 A cell with a flag can't be opened: take the flag off first. Flags are for you only. The game
@@ -50,7 +50,7 @@ of a life and a star. A click on a number that has too few or too many flags doe
 the second and third buttons both flag, so click the number to chord.
 
 **Mines.** A mine you open costs a life, and it stays shown on the grid. You have three lives. When
-they are gone, the level starts again. There is no undo: opening a cell can't be taken back, and
+they are gone, a card waits for a click or R to start the level again. There is no undo: opening a cell can't be taken back, and
 levels never need a guess, so a mine means a mistake.
 
 **Hint.** H marks one cell that logic proves safe (a check mark) or a mine (a flag), and rings the
@@ -64,9 +64,10 @@ under MINES LEFT is the mines minus your flags and the mines you hit.
 The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
 Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
 
-The game saves where you are in the file `.minefield.json` in your home folder: the level and its
-cells as you left them, your best stars and the theme. The next time you start it, you go on from
-there. To start again from level 1 without your stars, press E twice; the theme stays.
+The game saves where you are in the file `.minefield.json` in your home folder: every unfinished
+level with its cells as you left them (a cleared level starts fresh), your best stars and the theme.
+The next time you start it, you go on from there. To start again from level 1 without your stars and
+your boards, press E twice; the theme stays.
 
 ## Windows executable
 

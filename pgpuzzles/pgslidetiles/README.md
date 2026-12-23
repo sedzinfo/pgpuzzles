@@ -32,7 +32,7 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Page Up / Page Down | go to the level before or after this one; each level keeps its tiles as you left them |
 | Space or Enter | go to the next level when this one is cleared |
 | T | switch between the light and dark theme |
-| E | erase your stars and start again from level 1 (press it twice) |
+| E | erase your stars and saved boards, and start again from level 1 (press it twice) |
 | Esc | quit |
 
 Every level can be solved, and the same level always has the same tiles. A tile with a small dot

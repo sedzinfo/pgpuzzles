@@ -31,10 +31,7 @@ class TestGames(unittest.TestCase):
 
     def test_titles_are_the_titles_of_the_windows(self):
         for game in GAMES:
-            source = Path(game.module.__file__).read_text(encoding="utf-8")
-            self.assertTrue(
-                f'root.title("{game.title}")' in source or f'TITLE = "{game.title}"' in source, game.name
-            )
+            self.assertEqual(game.module.App.TITLE, game.title, game.name)
 
     def test_find_game(self):
         self.assertEqual(find_game("pgbridges").title, "Bridges")
@@ -107,6 +104,18 @@ class TestProgress(unittest.TestCase):
         self.save({"level": 500, "best": 30})
         self.assertEqual(get_progress(self.game, 100), Place(None, None, 30))
 
+    def test_numbers_too_big_for_a_card(self):
+        self.save({"level": 10**50, "best": 10**60})
+        self.assertIsNone(get_progress(self.game, 0))
+        self.save({"level": 7, "best": 999_999_999})
+        self.assertEqual(get_progress(self.game, 0), Place(7, None, 999_999_999))
+        self.save({"level": 7, "best": 10**9})
+        self.assertEqual(get_progress(self.game, 0), Place(7, None, None))
+
+    def test_stars_of_levels_the_game_does_not_have_do_not_count(self):
+        self.save({"level": 3, "stars": {"1": 3, "100": 2, "101": 3, "9999": 3, "0": 3, "\u0663": 3}})
+        self.assertEqual(get_progress(self.game, 100), Place(3, 5, None))
+
     def test_files_that_can_not_be_used(self):
         self.assertIsNone(get_progress(self.game, 0))
         for text in ("", "not json", "[1, 2]", "null", '{"level": "x", "best": "y"}'):
@@ -157,6 +166,9 @@ class TestWindow(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.app = App(self.root, None)
+        # The cards would show the real progress files of the player: only the card a test sets has progress.
+        self.app.places = {game.name: None for game in GAMES}
+        self.app.draw()
 
     def tearDown(self):
         self.root.destroy()

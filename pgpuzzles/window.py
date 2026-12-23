@@ -73,8 +73,9 @@ BASE_FONTS = {
     "overlay": (26, "bold"),
 }
 
-# The question of the E key, under the board. The games put it in TIPS["erase"].
-ERASE_TIP = "Press E again to erase your stars and start again from level 1."
+# The question of the E key, under the board. Each game lists it in its TIPS as "erase", with the other
+# messages that it shows there.
+ERASE_TIP = "Press E again to erase all your progress and start again from level 1."
 
 # Keys that only change how the next key is read: a Shift before E does not take the question back.
 MODIFIER_KEYS = ("shift", "control", "alt", "caps")
