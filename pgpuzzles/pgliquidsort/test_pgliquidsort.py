@@ -15,9 +15,10 @@ from types import SimpleNamespace
 
 from pgpuzzles.pgliquidsort.pgliquidsort import (
     INSIDE, LAYER, LAYERS, LEVELS_FILE, LIQUIDS, TIPS, TUBE_DEPTH, TUBE_WIDTH, App, Game, clip_below, compute_area,
-    count_runs, find_closed, find_pours, get_key, get_surface, get_tilt, is_finished, load_progress, mix_color,
-    pour_liquid, read_level, read_levels, solve, turn_points,
+    count_runs, find_closed, find_pours, get_surface, get_tilt, is_finished, pour_liquid, read_level, read_levels,
+    solve, turn_points,
 )
+from pgpuzzles.helpers import get_key, load_progress, mix_color
 from pgpuzzles.pgliquidsort.make_levels import (
     COLORS, FIRST_COLORS, NEW_TWISTS, compute_difficulty, deal_tubes, make_locks, write_tube,
 )

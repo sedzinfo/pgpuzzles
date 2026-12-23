@@ -11,20 +11,15 @@ the Python standard library, pgpuzzles/helpers.py and levels.txt in the same fol
 import functools
 import heapq
 import itertools
-import json
 import math
-import sys
 import time
 import tkinter as tk
-import tkinter.font as tkfont
 from collections import namedtuple
 from pathlib import Path
 from types import SimpleNamespace
 
-from pgpuzzles.helpers import (
-    create_round_rect, create_star, ease, enable_dpi_awareness, get_key, get_monitor, get_system_theme,
-    get_text_color, load_progress, mix_color, pick_font_family, set_title_bar,
-)
+from pgpuzzles.helpers import create_round_rect, ease, get_key, get_text_color, mix_color
+from pgpuzzles.window import BASE_THEMES, ERASE_TIP, INSET, GameWindow, catch_errors, run_game
 
 LEVELS_FILE = Path(__file__).with_name("levels.txt")
 PROGRESS_FILE = Path.home() / ".liquidsort.json"
@@ -40,11 +35,6 @@ STAR_LIMITS = (1.2, 1.6)
 
 # The layout in pixels at 100% size. The window scales it to suit the screen.
 BOARD_WIDTH, BOARD_HEIGHT = 660, 600
-INSET = 18
-PAD = 22
-GAP = 20
-SIDE = 200
-DESIGN_HEIGHT = 2 * PAD + BOARD_HEIGHT + 2 * INSET
 
 # A tube in the same pixels: its width and depth inside, the height of a layer and the thickness
 # of the glass. PITCH is the distance between tubes, LIFT how far a selected tube is raised.
@@ -64,19 +54,9 @@ FRAME_MS = 15
 
 THEMES = {
     "dark": {
-        "page": "#1b1e28",
-        "card": "#252a36",
-        "shadow": "#13151c",
+        **BASE_THEMES["dark"],
         "frame": "#4f5870",
         "board": "#0f1118",
-        "line": "#323848",
-        "keycap": "#343a49",
-        "keyedge": "#1e222c",
-        "track": "#3a4052",
-        "knob": "#1b1e28",
-        "text": "#eceef4",
-        "muted": "#8a91a6",
-        "accent": "#f5c542",
         "glass": "#1a1e29",
         "rim": "#8f98b0",
         "shine": "#333a4c",
@@ -89,19 +69,9 @@ THEMES = {
         "leaves": ("#58a34c", "#74c063"),
     },
     "light": {
-        "page": "#dfe3ec",
-        "card": "#f7f8fb",
-        "shadow": "#c6ccd9",
+        **BASE_THEMES["light"],
         "frame": "#8590a6",
         "board": "#ffffff",
-        "line": "#e3e6ee",
-        "keycap": "#e4e8f0",
-        "keyedge": "#c9cfdb",
-        "track": "#c3c9d6",
-        "knob": "#ffffff",
-        "text": "#1c2030",
-        "muted": "#5f677c",
-        "accent": "#d9480f",
         "glass": "#f0f3f8",
         "rim": "#79839a",
         "shine": "#ffffff",
@@ -139,7 +109,7 @@ TIPS = {
     "vines": "Vines wither when you finish a tube right beside them.",
     "stuck": "No pours left: undo with U or restart with R.",
     "lost": "No way out found from here: undo with U.",
-    "erase": "Press E again to erase your stars and start again from level 1.",
+    "erase": ERASE_TIP,
 }
 
 CONTROLS = [
@@ -518,86 +488,27 @@ def get_tilt(layers):
     return bisect(0, math.pi / 2, lambda angle: get_surface(layers, angle) > 0)
 
 
-class App:
+class App(GameWindow):
     """The window: draws the game and passes the clicks and keys to it."""
 
+    THEMES = THEMES
+    TITLE = "Liquid Sort"
+    FONTS = {"mark": (20, "bold")}
+
     def __init__(self, root, progress_file=None):
-        self.root = root
-        self.progress_file = progress_file
-        self.progress = load_progress(progress_file) if progress_file else {}
-        self.game = Game()
-        level = self.progress.get("level")
-        if level in range(1, len(self.game.levels) + 1):
-            self.game.start(level)
-            self.game.resume(self.progress.get("board"))
-        theme = self.progress.get("theme")
-        self.theme = theme if theme in list(THEMES) else get_system_theme()
+        super().__init__(root, Game(), progress_file)
         self.letters = bool(self.progress.get("letters"))
         self.animation_id = None
-        # Size the window to about two thirds of the screen height, never larger than fits.
-        screen_left, screen_top, screen_width, screen_height = get_monitor(root)
-        dpi = root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1.0
-        design_width = 2 * PAD + SIDE + GAP + BOARD_WIDTH + 2 * INSET
-        largest = min(
-            (screen_height - 90 * dpi) / DESIGN_HEIGHT, (screen_width - 40 * dpi) / design_width
-        )
-        self.u = max(0.6, min(largest, max(dpi, 0.7 * screen_height / DESIGN_HEIGHT)))
-        self.make_layout()
-        self.make_fonts()
-        root.title("Liquid Sort")
-        root.resizable(False, False)
-        left = screen_left + max(0, (screen_width - self.width) // 2)
-        top = screen_top + max(0, (screen_height - self.height - round(80 * dpi)) // 2)
-        root.geometry(f"+{left}+{top}")
-        self.canvas = tk.Canvas(
-            root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
-        )
-        self.canvas.pack()
+        self.open_window(*self.get_design_size(BOARD_WIDTH, BOARD_HEIGHT))
         self.canvas.bind("<Button-1>", self.on_click)
         self.canvas.bind("<Motion>", self.on_move)
         root.bind("<Key>", self.on_key)
         self.reset_board()
         self.apply_theme()
 
-    def scale(self, value):
-        """Returns a length of the layout at 100% size in pixels of this window."""
-        return round(value * self.u)
-
     def make_layout(self):
         """Works out the size of the window and where each part goes."""
-        s = self.scale
-        left, pad = s(PAD), s(PAD)
-        right = left + s(SIDE)
-        board_left = right + s(GAP)
-        self.card_box = (
-            board_left, pad, board_left + s(BOARD_WIDTH + 2 * INSET), pad + s(BOARD_HEIGHT + 2 * INSET)
-        )
-        bottom = self.card_box[3]
-        self.width = self.card_box[2] + pad
-        self.height = bottom + pad
-        self.title_xy = (left, pad)
-        self.level_box = (left, pad + s(86), right, pad + s(246))
-        self.keys_box = (left, pad + s(262), right, pad + s(566))
-        self.switch_box = (left, bottom - s(54), right, bottom)
-
-    def make_fonts(self):
-        family = pick_font_family(self.root)
-
-        def font(size, weight="normal"):
-            # A negative size is in pixels, so text scales with the rest of the window.
-            return tkfont.Font(root=self.root, family=family, size=-self.scale(size), weight=weight)
-
-        self.fonts = {
-            "title": font(26, "bold"),
-            "label": font(11, "bold"),
-            "big": font(30, "bold"),
-            "value": font(22, "bold"),
-            "body": font(13),
-            "small": font(12),
-            "key": font(11, "bold"),
-            "mark": font(20, "bold"),
-            "overlay": font(26, "bold"),
-        }
+        self.make_side_layout(BOARD_WIDTH, BOARD_HEIGHT)
 
     def place_tubes(self):
         """Works out where the middle of the mouth of each tube goes."""
@@ -608,37 +519,6 @@ class App:
             ((left + right) / 2 + (index - (row[0] + row[-1]) / 2) * PITCH * self.u, top + self.scale(INSET + height))
             for row, height in zip(rows, tops) for index in row
         ]
-
-    def remember(self, **values):
-        """Keeps values for the next time the game starts."""
-        self.progress.update(values)
-        if self.progress_file is not None:
-            try:
-                self.progress_file.write_text(json.dumps(self.progress), encoding="utf-8")
-            except OSError:
-                pass
-
-    def save_board(self):
-        """Keeps the level and how far it has come, to go on from there the next time."""
-        self.remember(level=self.game.level, board=self.game.get_board())
-
-    def erase_progress(self):
-        """Forgets the best stars and starts again from the first level. The theme and the letters stay."""
-        self.progress.pop("stars", None)
-        self.open_level(1)
-
-    def apply_theme(self):
-        self.colors = THEMES[self.theme]
-        self.root.configure(bg=self.colors["page"])
-        self.canvas.configure(bg=self.colors["page"])
-        set_title_bar(self.root, self.theme == "dark")
-        self.draw_static()
-        self.draw()
-
-    def toggle_theme(self):
-        self.theme = "light" if self.theme == "dark" else "dark"
-        self.remember(theme=self.theme)
-        self.apply_theme()
 
     def reset_board(self):
         """Forgets what was going on with the tubes before: another level or another try starts."""
@@ -651,15 +531,6 @@ class App:
         self.place_tubes()
         news = sorted(self.game.get_news())
         self.message = TIPS["pour"] if self.game.level == 1 else TIPS[news[0]] if news else ""
-
-    def open_level(self, level=None):
-        """Shows a level, or the current one from its start."""
-        if level is None or level in range(1, len(self.game.levels) + 1):
-            self.game.start(level)
-            self.save_board()
-            self.reset_board()
-            self.draw_static()
-            self.draw()
 
     def get_tube(self, x, y):
         """Returns the number of the tube at a point of the window, or None."""
@@ -677,12 +548,6 @@ class App:
             self.hover = hover
             self.redraw(changed)
 
-    def cancel_erase(self):
-        """Takes back the question whether to erase the progress."""
-        if self.message == TIPS["erase"]:
-            self.message = ""
-            self.draw_numbers()
-
     def on_click(self, event):
         self.cancel_erase()
         if "switch" in self.canvas.gettags("current"):
@@ -695,26 +560,12 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
-        # Any key but a second E, or a modifier on its way to E, takes the question back.
-        if key != "e" and not key.startswith(("shift", "control", "alt", "caps")):
-            self.cancel_erase()
-        if key == "escape":
-            self.root.destroy()
-        elif key == "t":
-            self.toggle_theme()
-        elif key == "l":
+        if self.handle_key(key):
+            return
+        if key == "l":
             self.letters = not self.letters
             self.remember(letters=self.letters)
             self.draw()
-        elif key == "e":
-            # The first E asks, under the tubes. Another E while the question shows erases.
-            if self.message == TIPS["erase"]:
-                self.erase_progress()
-            else:
-                self.message = TIPS["erase"]
-                self.draw_numbers()
-        elif key == "r":
-            self.open_level()
         elif key in ("left", "right"):
             self.open_level(g.level + (1 if key == "right" else -1))
         elif g.won:
@@ -814,10 +665,7 @@ class App:
         for index in pour.opened:
             self.events["open", index] = pour.flow_end
         if self.game.won:
-            best = dict(self.progress.get("stars", {}))
-            level = str(self.game.level)
-            best[level] = max(self.game.stars, best.get(level, 0))
-            self.remember(stars=best)
+            self.remember_stars()
         elif self.game.stuck:
             self.message = TIPS["stuck"]
         self.draw_numbers()
@@ -1061,46 +909,8 @@ class App:
         c.create_line(x0 + s(16), y0 + s(90), x1 - s(16), y0 + s(90), fill=k["line"], width=max(1, s(1)))
         c.create_text(x0 + s(16), y0 + s(104), text="POURS", fill=k["muted"], font=f["label"], anchor="nw")
 
-        # The keys, drawn as keycaps.
-        x0, y0, x1, y1 = self.keys_box
-        y = y0 + s(52)
-        for keys, action in CONTROLS:
-            x = x0 + s(16)
-            for key in keys:
-                width = max(s(22), f["key"].measure(key) + s(12))
-                create_round_rect(c, x, y - s(9), x + width, y + s(13), s(5), fill=k["keyedge"], outline="")
-                create_round_rect(c, x, y - s(11), x + width, y + s(11), s(5), fill=k["keycap"], outline="")
-                c.create_text(x + width / 2, y, text=key, fill=k["text"], font=f["key"])
-                x += width + s(4)
-            c.create_text(x0 + s(76), y, text=action, fill=k["muted"], font=f["small"], anchor="w")
-            y += s(28)
-
-        # The theme switch: the whole card is clickable.
-        x0, y0, x1, y1 = self.switch_box
-        self.draw_card(self.switch_box, tags="switch")
-        middle_y = (y0 + y1) // 2
-        c.create_text(
-            x0 + s(16), middle_y, text="Dark mode", fill=k["text"], font=f["body"], anchor="w", tags="switch"
-        )
-        dark = self.theme == "dark"
-        track1 = x1 - s(16)
-        track0 = track1 - s(44)
-        create_round_rect(
-            c, track0, middle_y - s(12), track1, middle_y + s(12), s(12),
-            fill=k["muted"] if dark else k["track"], outline="", tags="switch",
-        )
-        knob = track1 - s(12) if dark else track0 + s(12)
-        c.create_oval(
-            knob - s(9), middle_y - s(9), knob + s(9), middle_y + s(9),
-            fill=k["knob"], outline="", tags="switch",
-        )
-
-    def draw_card(self, box, tags=()):
-        """Draws a card: a rounded panel with a soft shadow below it."""
-        x0, y0, x1, y1 = box
-        s = self.scale
-        create_round_rect(self.canvas, x0, y0 + s(3), x1, y1 + s(3), s(12), fill=self.colors["shadow"], outline="", tags=tags)
-        create_round_rect(self.canvas, x0, y0, x1, y1, s(12), fill=self.colors["card"], outline="", tags=tags)
+        self.draw_controls(CONTROLS, 52, 28, 76)
+        self.draw_theme_switch()
 
     def draw(self):
         """Draws what changes as the game goes on: the tubes, the numbers and the messages."""
@@ -1108,12 +918,6 @@ class App:
         self.redraw(range(len(self.places)))
         self.draw_numbers()
         self.animate()
-
-    def draw_stars(self, x, y, radius, count, tag):
-        """Draws three stars next to each other, with their middle at x. The first count are lit."""
-        for star in range(3):
-            color = self.colors["accent"] if star < count else self.colors["track"]
-            create_star(self.canvas, x + (star - 1) * 2.4 * radius, y, radius, color, tags=tag)
 
     def draw_numbers(self):
         """Draws the numbers of the side cards and the message under the tubes."""
@@ -1140,39 +944,10 @@ class App:
             (x0 + x1) / 2, y1 - s(26), text=self.message, fill=k["text"], font=f["body"], tags="numbers"
         )
 
-    def draw_overlay(self):
-        """Draws a card in the middle of the board when a level is cleared."""
-        c, g, k, f, s = self.canvas, self.game, self.colors, self.fonts, self.scale
-        c.delete("overlay")
-        x0, y0, x1, y1 = self.card_box
-        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
-        half_w = s(150)
-        half_h = s(70)
-        create_round_rect(
-            c, cx - half_w, cy - half_h + s(4), cx + half_w, cy + half_h + s(4), s(14),
-            fill=k["shadow"], outline="", tags="overlay",
-        )
-        create_round_rect(
-            c, cx - half_w, cy - half_h, cx + half_w, cy + half_h, s(14),
-            fill=k["card"], outline=k["frame"], width=max(1, s(1.5)), tags="overlay",
-        )
-        top = cy - half_h
-        c.create_text(cx, top + s(34), text=f"Level {g.level} cleared", fill=k["text"], font=f["overlay"], tags="overlay")
-        self.draw_stars(cx, top + s(77), s(13), g.stars, "overlay")
-        last = g.level == len(g.levels)
-        hint = "That was the last level. Click for the first" if last else "Click for the next level"
-        c.create_text(cx, cy + half_h - s(22), text=hint, fill=k["muted"], font=f["small"], tags="overlay")
-
 
 def run_smoke_test(root, app):
     """Plays by itself for a few seconds, then closes; returns the errors met."""
-    errors = []
-
-    def report(kind, error, trace):
-        errors.append(error)
-        root.destroy()
-
-    root.report_callback_exception = report
+    errors = catch_errors(root)
     keys = ["h", "t", "l", "u", "r", "e", "t", "right", "left", "l"]
 
     def press(count=0):
@@ -1192,25 +967,11 @@ def run_smoke_test(root, app):
             root.destroy()
 
     root.after(500, press)
-    root.after(30000, root.destroy)
     return errors
 
 
 def main():
-    # The build workflow starts the .exe with --smoke-test: any error makes the exit code 1.
-    smoke_test = "--smoke-test" in sys.argv
-    enable_dpi_awareness()
-    try:
-        root = tk.Tk()
-        app = App(root, None if smoke_test else PROGRESS_FILE)
-        errors = run_smoke_test(root, app) if smoke_test else []
-        root.mainloop()
-    except Exception:
-        if smoke_test:
-            sys.exit(1)
-        raise
-    if errors:
-        sys.exit(1)
+    run_game(App, run_smoke_test, PROGRESS_FILE)
 
 
 if __name__ == "__main__":
