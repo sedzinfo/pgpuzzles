@@ -282,6 +282,9 @@ class GameWindow(Window):
     resume() to save and go on from a board, but a game without them saves only the level.
     """
 
+    # A game that has no E key to erase the progress sets this to False.
+    CAN_ERASE = True
+
     def __init__(self, root, game, progress_file=None, theme=None):
         """Reads what was remembered, and goes on with the level the player was at, and its board."""
         super().__init__(root, progress_file, theme)
@@ -387,7 +390,7 @@ class GameWindow(Window):
             self.cancel_erase()
         if super().handle_key(key):
             return True
-        if key == "e":
+        if key == "e" and self.CAN_ERASE:
             # The first E asks. Another E while the question shows erases.
             if self.is_asking_erase():
                 self.erase_progress()

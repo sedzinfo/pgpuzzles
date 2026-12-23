@@ -7,7 +7,6 @@ import tempfile
 import tkinter as tk
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest import mock
 
 from pgpuzzles import window
@@ -68,12 +67,12 @@ class StandInApp(GameWindow):
         self.numbers_drawn = 0
         self.resets = 0
         super().__init__(root, game or StandInGame(), progress_file, theme)
-        self.open_window(*self.get_design_size(100, 100))
+        self.open_window(*self.get_design_size(660, 600))
         self.reset_board()
         self.apply_theme()
 
     def make_layout(self):
-        self.make_side_layout(100, 100)
+        self.make_side_layout(660, 600)
 
     def reset_board(self):
         self.resets += 1
@@ -232,8 +231,16 @@ class TestRunGame(unittest.TestCase):
         except tk.TclError:
             self.skipTest("no display")
 
+    def close_windows(self):
+        """Closes the window that run_game() opened and left open because it ended with an error."""
+        try:
+            tk._default_root.destroy()
+        except (AttributeError, tk.TclError):
+            pass
+
     def run_smoke(self, play):
         """Runs run_game() as the build workflow does, and returns its exit code."""
+        self.addCleanup(self.close_windows)
         with mock.patch.object(sys, "argv", ["game", "--smoke-test"]), mock.patch.object(window, "enable_dpi_awareness"):
             try:
                 run_game(StandInApp, play)
@@ -267,8 +274,7 @@ class TestRunGame(unittest.TestCase):
         def play(root, app):
             raise RuntimeError("broken")
 
-        # The window that run_game() opened stays open when the app can't be made: close it here.
-        self.addCleanup(lambda: tk._default_root.destroy())
+        self.addCleanup(self.close_windows)
         with mock.patch.object(sys, "argv", ["game"]), mock.patch.object(window, "enable_dpi_awareness"):
             with mock.patch.object(StandInApp, "__init__", side_effect=RuntimeError("broken")):
                 with self.assertRaises(RuntimeError):
@@ -388,6 +394,14 @@ class TestBoards(WindowTestCase):
             self.assertNotIn("stars", app.progress, modifier)
             app.remember(stars={"1": 3})
 
+    def test_a_game_that_cannot_erase_ignores_e(self):
+        app = self.make_app()
+        app.CAN_ERASE = False
+        app.remember(stars={"1": 3})
+        self.assertFalse(app.handle_key("e"))
+        self.assertEqual(app.message, "")
+        self.assertTrue(app.handle_key("r"))
+
     def test_the_question_to_erase_shows_under_the_board(self):
         app = self.make_app()
         count = app.numbers_drawn
@@ -426,7 +440,7 @@ class TestBoards(WindowTestCase):
             app = self.make_app()
             self.assertEqual((app.game.level, app.game.moves), (1, 0), boards)
             app.play(1)
-            self.assertEqual(self.saved()["boards"], {"1": {"level": 1, "moves": 1}})
+            self.assertEqual(self.saved()["boards"]["1"], {"level": 1, "moves": 1})
 
     def test_the_launcher_reads_only_level_and_stars_and_they_stay_as_they_are(self):
         app = self.make_app()

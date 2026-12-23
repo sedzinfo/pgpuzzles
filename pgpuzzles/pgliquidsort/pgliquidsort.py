@@ -4,7 +4,7 @@ Click a tube and then another one to pour the color on top of the first into the
 goes only onto itself or into an empty tube. A level is cleared when every tube holds one color.
 
 Run it with `python -m pgpuzzles.pgliquidsort` in the top folder of the repository. It needs only
-the Python standard library, pgpuzzles/helpers.py and levels.txt in the same folder. With
+the Python standard library, pgpuzzles/helpers.py, pgpuzzles/window.py and levels.txt. With
 `--smoke-test` it plays by itself for a few seconds and closes, as the build workflow runs it.
 """
 

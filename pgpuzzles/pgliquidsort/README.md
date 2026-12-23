@@ -30,8 +30,8 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Click | select a tube, then pour it into another one |
 | U or Backspace | take back a pour |
 | H | show the next pour |
-| R | restart the level |
-| Left / Right | go to the level before or after this one |
+| R | restart the level at once |
+| Left / Right | go to the level before or after this one; each level keeps its tubes as you left them |
 | Space or Enter | go to the next level when this one is cleared |
 | L | write a letter on each color, if some are hard to tell apart |
 | T | switch between the light and dark theme |
@@ -50,10 +50,12 @@ back still count.
 The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
 Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
 
-The game saves where you are in the file `.liquidsort.json` in your home folder: the level and
-its tubes as you left them, your best stars, the theme and the letters. The next time you start
-it, you go on from there. To start again from level 1 without your stars, press E twice; the
-theme and the letters stay.
+The game saves where you are in the file `.liquidsort.json` in your home folder: the level, the
+tubes of every level that you left before it was cleared, your best stars, the theme and the
+letters. The next time you start it, you go on from there. R starts the level again from its
+first tubes. A level that you clear starts again when you go back to it, to play it for more stars.
+To start again from level 1 without your stars and your boards, press E twice; the theme and the
+letters stay.
 
 ## Windows executable
 

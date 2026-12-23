@@ -1,20 +1,17 @@
 """Blockfall: a falling-block puzzle game written with Python and tkinter.
 
 Run it with `python -m pgpuzzles.pgblockfall` in the top folder of the repository. It needs only the
-Python standard library and pgpuzzles/helpers.py. With `--smoke-test` it plays by itself for a few
+Python standard library, pgpuzzles/helpers.py and pgpuzzles/window.py. With `--smoke-test` it plays by itself for a few
 seconds and closes, as the build workflow runs it.
 """
 
 import random
-import sys
-import tkinter as tk
-import tkinter.font as tkfont
+import time
+from pathlib import Path
 from types import SimpleNamespace
 
-from pgpuzzles.helpers import (
-    create_round_rect, enable_dpi_awareness, get_key, get_monitor, get_system_theme, mix_color,
-    pick_font_family, set_title_bar,
-)
+from pgpuzzles.helpers import create_round_rect, get_key, mix_color
+from pgpuzzles.window import BASE_THEMES, GAP, PAD, Window, catch_errors, run_game
 
 COLS, ROWS = 12, 22
 
@@ -32,11 +29,17 @@ SHAPES = {
 LINE_POINTS = {1: 100, 2: 300, 3: 500, 4: 800}
 KICKS = [(0, 0), (-1, 0), (1, 0), (-2, 0), (2, 0), (0, -1)]
 
+# A piece that can't fall locks after LOCK_DELAY milliseconds. A move or a turn that works while it
+# rests starts the wait again, at most MAX_RESETS times for each piece (and again after each new row
+# that it falls to), so the player can slide it at the last moment but can't keep it for ever.
+LOCK_DELAY = 500
+MAX_RESETS = 15
+
+# What the game keeps between games: the best score, the theme and the landing guide.
+PROGRESS_FILE = Path.home() / ".blockfall.json"
+
 # The layout in pixels at 100% size. The window scales it to suit the screen.
 CELL = 30
-PAD = 22
-GAP = 20
-SIDE = 180
 FRAME = 4
 DESIGN_HEIGHT = 2 * (PAD + FRAME) + ROWS * CELL
 
@@ -46,20 +49,10 @@ FLASH_MS = 30
 
 THEMES = {
     "dark": {
-        "page": "#1b1e28",
-        "card": "#252a36",
-        "shadow": "#13151c",
+        **BASE_THEMES["dark"],
         "frame": "#4f5870",
         "well": "#0b0d12",
         "grid": "#191c25",
-        "line": "#323848",
-        "keycap": "#343a49",
-        "keyedge": "#1e222c",
-        "track": "#3a4052",
-        "knob": "#1b1e28",
-        "text": "#eceef4",
-        "muted": "#8a91a6",
-        "accent": "#f5c542",
         "flash": "#fae2a0",
         "pieces": {
             "I": "#ff7a6b",
@@ -72,20 +65,10 @@ THEMES = {
         },
     },
     "light": {
-        "page": "#dfe3ec",
-        "card": "#f7f8fb",
-        "shadow": "#c6ccd9",
+        **BASE_THEMES["light"],
         "frame": "#8590a6",
         "well": "#ffffff",
         "grid": "#edf0f5",
-        "line": "#e3e6ee",
-        "keycap": "#e4e8f0",
-        "keyedge": "#c9cfdb",
-        "track": "#c3c9d6",
-        "knob": "#ffffff",
-        "text": "#1c2030",
-        "muted": "#5f677c",
-        "accent": "#d9480f",
         "flash": "#f4a37c",
         "pieces": {
             "I": "#ef5a4c",
@@ -138,6 +121,7 @@ class Game:
 
     def __init__(self, seed=None):
         self.rng = random.Random(seed)
+        self.now = 0
         self.reset()
 
     def reset(self):
@@ -167,8 +151,13 @@ class Game:
             kind = self.queue.pop(0)
             self.queue.append(self.draw_kind())
         self.piece = Piece(kind)
+        self.rest_since = None
+        self.resets = 0
+        self.lowest = self.piece.y
         if not self.fits(self.piece.cells, self.piece.x, self.piece.y):
             self.over = True
+        else:
+            self.check_rest(False)
 
     def fits(self, cells, px, py):
         for cx, cy in cells:
@@ -179,11 +168,55 @@ class Game:
                 return False
         return True
 
+    def can_fall(self):
+        """Returns whether the piece has room to go one row down."""
+        p = self.piece
+        return self.fits(p.cells, p.x, p.y + 1)
+
+    def check_rest(self, fell):
+        """Starts or restarts the wait before the piece locks, after the piece moved or turned.
+
+        The wait starts when the piece can't fall. While it waits, each move or turn that works starts
+        it again, until MAX_RESETS is used up. A piece that falls a row stops the wait, and a new
+        lowest row gives the resets back.
+        """
+        p = self.piece
+        if fell:
+            self.rest_since = None
+            if p.y > self.lowest:
+                self.lowest = p.y
+                self.resets = 0
+        elif self.rest_since is not None and self.resets < MAX_RESETS:
+            self.resets += 1
+            self.rest_since = self.now
+        if self.rest_since is None and not self.can_fall():
+            self.rest_since = self.now
+
+    def is_resting(self):
+        """Returns whether the piece sits on something and waits to lock."""
+        return self.rest_since is not None and not self.can_fall()
+
+    def update(self, now):
+        """Tells the game the time in milliseconds. Returns True if the piece locked in the meantime."""
+        self.now = now
+        if not self.over and not self.paused and self.is_resting() and now - self.rest_since >= LOCK_DELAY:
+            self.lock()
+            return True
+        return False
+
+    def toggle_pause(self, now):
+        """Pauses or goes on. The wait before the piece locks starts again when the game goes on."""
+        self.now = now
+        self.paused = not self.paused
+        if not self.paused and self.rest_since is not None:
+            self.rest_since = now
+
     def move(self, dx, dy):
         p = self.piece
         if self.fits(p.cells, p.x + dx, p.y + dy):
             p.x += dx
             p.y += dy
+            self.check_rest(dy > 0)
             return True
         return False
 
@@ -195,6 +228,7 @@ class Game:
                 p.cells = cells
                 p.x += dx
                 p.y += dy
+                self.check_rest(False)
                 return True
         return False
 
@@ -202,7 +236,6 @@ class Game:
         if self.move(0, 1):
             self.score += 1
             return True
-        self.lock()
         return False
 
     def hard_drop(self):
@@ -213,9 +246,8 @@ class Game:
         self.lock()
 
     def tick(self):
-        """Moves the piece down one row, or locks it when it can't go further."""
-        if not self.move(0, 1):
-            self.lock()
+        """Moves the piece down one row, if it can. A piece that can't goes on to lock in update()."""
+        self.move(0, 1)
 
     def ghost_y(self):
         """Returns the row where the piece would land."""
@@ -269,37 +301,27 @@ class Game:
         return max(80, 800 - (self.level - 1) * 70)
 
 
-class App:
+class App(Window):
     """The window: draws the game and passes the keys to it."""
 
-    def __init__(self, root, theme=None):
-        self.root = root
+    THEMES = THEMES
+    TITLE = "Blockfall"
+    SCREEN_SHARE = 0.65
+    SIDE = 180
+    FONTS = {"arrow": (15, "bold")}
+
+    def __init__(self, root, progress_file=None):
+        super().__init__(root, progress_file)
         self.game = Game()
-        self.theme = theme or get_system_theme()
+        best = self.progress.get("best")
+        self.best = best if type(best) is int and best > 0 else 0
         self.after_id = None
+        self.lock_id = None
         self.flash = None
         self.flash_id = None
         self.shades = {}
-        self.show_guide = False
-        # Size the window to about two thirds of the screen height, never larger than fits.
-        screen_left, screen_top, screen_width, screen_height = get_monitor(root)
-        dpi = root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1.0
-        design_width = 2 * (PAD + SIDE + GAP + FRAME) + COLS * CELL
-        largest = min(
-            (screen_height - 90 * dpi) / DESIGN_HEIGHT, (screen_width - 40 * dpi) / design_width
-        )
-        self.u = max(0.6, min(largest, max(dpi, 0.65 * screen_height / DESIGN_HEIGHT)))
-        self.make_layout()
-        self.make_fonts()
-        root.title("Blockfall")
-        root.resizable(False, False)
-        left = screen_left + max(0, (screen_width - self.width) // 2)
-        top = screen_top + max(0, (screen_height - self.height - round(80 * dpi)) // 2)
-        root.geometry(f"+{left}+{top}")
-        self.canvas = tk.Canvas(
-            root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
-        )
-        self.canvas.pack()
+        self.show_guide = self.progress.get("guide") is True
+        self.open_window(2 * (PAD + self.SIDE + GAP + FRAME) + COLS * CELL, DESIGN_HEIGHT)
         self.canvas.tag_bind("switch", "<Button-1>", lambda event: self.toggle_theme())
         self.canvas.tag_bind("switch", "<Enter>", lambda event: self.canvas.configure(cursor="hand2"))
         self.canvas.tag_bind("switch", "<Leave>", lambda event: self.canvas.configure(cursor=""))
@@ -307,14 +329,10 @@ class App:
         self.apply_theme()
         self.schedule()
 
-    def scale(self, value):
-        """Returns a length of the layout at 100% size in pixels of this window."""
-        return round(value * self.u)
-
     def make_layout(self):
         """Works out the size of the window and where each part goes."""
         s = self.scale
-        pad, gap, side = s(PAD), s(GAP), s(SIDE)
+        pad, gap, side = s(PAD), s(GAP), s(self.SIDE)
         self.cell = s(CELL)
         self.frame = max(2, s(FRAME))
         self.board_x = pad + side + gap + self.frame
@@ -333,37 +351,18 @@ class App:
         self.stats_box = (right, pad + s(316), right + side, pad + s(598))
         self.switch_box = (right, bottom - s(54), right + side, bottom)
 
-    def make_fonts(self):
-        family = pick_font_family(self.root)
-
-        def font(size, weight="normal"):
-            # A negative size is in pixels, so text scales with the rest of the window.
-            return tkfont.Font(root=self.root, family=family, size=-self.scale(size), weight=weight)
-
-        self.fonts = {
-            "title": font(26, "bold"),
-            "label": font(11, "bold"),
-            "big": font(30, "bold"),
-            "value": font(22, "bold"),
-            "body": font(13),
-            "small": font(12),
-            "key": font(11, "bold"),
-            "arrow": font(15, "bold"),
-            "overlay": font(26, "bold"),
-        }
-
     def apply_theme(self):
-        self.colors = THEMES[self.theme]
+        """Forgets the shades of the old theme, then takes the new one."""
         self.shades = {}
-        self.root.configure(bg=self.colors["page"])
-        self.canvas.configure(bg=self.colors["page"])
-        set_title_bar(self.root, self.theme == "dark")
-        self.draw_static()
-        self.draw()
+        super().apply_theme()
 
-    def toggle_theme(self):
-        self.theme = "light" if self.theme == "dark" else "dark"
-        self.apply_theme()
+    def get_key_font(self, key):
+        """Returns the font of a keycap: the arrows have their own."""
+        return self.fonts["arrow"] if key in ARROWS else self.fonts["key"]
+
+    def get_time(self):
+        """Returns the time in milliseconds, as the game wants it."""
+        return round(time.monotonic() * 1000)
 
     def schedule(self):
         if self.after_id is not None:
@@ -374,22 +373,50 @@ class App:
         self.after_id = None
         g = self.game
         if not g.over and not g.paused:
+            self.sync()
             g.tick()
             self.refresh()
+            self.schedule_lock()
         if not g.over:
             self.schedule()
+
+    def sync(self):
+        """Tells the game the time. If the piece locked, redraws and starts the fall of the next one."""
+        if self.game.update(self.get_time()):
+            self.refresh()
+            self.schedule()
+
+    def schedule_lock(self):
+        """Sets a timer for the end of the wait before the piece locks, if the piece waits."""
+        if self.lock_id is not None:
+            self.root.after_cancel(self.lock_id)
+            self.lock_id = None
+        g = self.game
+        if g.over or g.paused or not g.is_resting():
+            return
+        wait = g.rest_since + LOCK_DELAY - self.get_time()
+        self.lock_id = self.root.after(max(1, wait), self.end_wait)
+
+    def end_wait(self):
+        """Runs when the wait before the piece locks is over."""
+        self.lock_id = None
+        self.sync()
+        self.schedule_lock()
+
+    def keep_best(self):
+        """Keeps the score as the best one if it beats the best so far."""
+        if self.game.score > self.best:
+            self.best = self.game.score
+            self.remember(best=self.best)
 
     def on_key(self, event):
         g = self.game
         key = get_key(event)
-        if key == "escape":
-            self.root.destroy()
-            return
-        if key == "t":
-            self.toggle_theme()
+        if self.handle_key(key):
             return
         if key == "g":
             self.show_guide = not self.show_guide
+            self.remember(guide=self.show_guide)
             self.draw()
             return
         if key == "r":
@@ -397,12 +424,14 @@ class App:
             g.reset()
             self.draw()
             self.schedule()
+            self.schedule_lock()
             return
         if g.over:
             return
         if key == "p":
-            g.paused = not g.paused
+            g.toggle_pause(self.get_time())
             self.draw()
+            self.schedule_lock()
             return
         if g.paused:
             return
@@ -423,9 +452,13 @@ class App:
         action = actions.get(key)
         if action is None:
             return
+        self.sync()
+        if g.over:
+            return
         level = g.level
         action()
         self.refresh()
+        self.schedule_lock()
         if key in ("space", "c", "shift_l", "shift_r") or g.level != level:
             self.schedule()
 
@@ -437,6 +470,7 @@ class App:
             self.stop_flash()
             self.flash = {"rows": rows, "board": board, "step": 0}
             self.flash_id = self.root.after(FLASH_MS, self.advance_flash)
+        self.keep_best()
         self.draw()
 
     def advance_flash(self):
@@ -501,47 +535,9 @@ class App:
         c.create_text(inner0, y0 + s(220), text="NEXT LEVEL", fill=k["muted"], font=f["label"], anchor="nw")
         create_round_rect(c, inner0, y0 + s(246), inner1, y0 + s(254), s(4), fill=k["track"], outline="")
 
-        # The keys, drawn as keycaps.
-        x0, y0, x1, y1 = self.keys_box
-        y = y0 + s(58)
-        for keys, action in CONTROLS:
-            x = x0 + s(16)
-            for key in keys:
-                font = f["arrow"] if key in ARROWS else f["key"]
-                width = max(s(22), font.measure(key) + s(12))
-                create_round_rect(c, x, y - s(9), x + width, y + s(13), s(5), fill=k["keyedge"], outline="")
-                create_round_rect(c, x, y - s(11), x + width, y + s(11), s(5), fill=k["keycap"], outline="")
-                c.create_text(x + width / 2, y, text=key, fill=k["text"], font=font)
-                x += width + s(4)
-            c.create_text(x0 + s(78), y, text=action, fill=k["muted"], font=f["small"], anchor="w")
-            y += s(35)
-
-        # The theme switch: the whole card is clickable.
-        x0, y0, x1, y1 = self.switch_box
-        self.draw_card(self.switch_box, tags="switch")
-        middle_y = (y0 + y1) // 2
-        c.create_text(
-            x0 + s(16), middle_y, text="Dark mode", fill=k["text"], font=f["body"], anchor="w", tags="switch"
-        )
-        dark = self.theme == "dark"
-        track1 = x1 - s(16)
-        track0 = track1 - s(44)
-        create_round_rect(
-            c, track0, middle_y - s(12), track1, middle_y + s(12), s(12),
-            fill=k["muted"] if dark else k["track"], outline="", tags="switch",
-        )
-        knob = track1 - s(12) if dark else track0 + s(12)
-        c.create_oval(
-            knob - s(9), middle_y - s(9), knob + s(9), middle_y + s(9),
-            fill=k["knob"], outline="", tags="switch",
-        )
-
-    def draw_card(self, box, tags=()):
-        """Draws a card: a rounded panel with a soft shadow below it."""
-        x0, y0, x1, y1 = box
-        s = self.scale
-        create_round_rect(self.canvas, x0, y0 + s(3), x1, y1 + s(3), s(12), fill=self.colors["shadow"], outline="", tags=tags)
-        create_round_rect(self.canvas, x0, y0, x1, y1, s(12), fill=self.colors["card"], outline="", tags=tags)
+        # The keys, drawn as keycaps, and the theme switch.
+        self.draw_controls(CONTROLS, 58, 35, 78)
+        self.draw_theme_switch()
 
     def draw(self):
         """Draws what changes as the game goes on: the blocks, the previews and the numbers."""
@@ -649,6 +645,11 @@ class App:
         score = f"{g.score:,}"
         font = f["big"] if f["big"].measure(score) <= inner1 - inner0 else f["value"]
         c.create_text(inner0, y0 + s(40), text=score, fill=k["text"], font=font, anchor="nw", tags="dynamic")
+        if self.best:
+            c.create_text(
+                inner0, y0 + s(84), text=f"BEST {self.best:,}", fill=k["muted"], font=f["label"],
+                anchor="nw", tags="dynamic",
+            )
         for x, value in ((inner0, g.level), (middle + s(8), g.lines)):
             c.create_text(
                 x, y0 + s(146), text=str(value), fill=k["text"], font=f["value"], anchor="nw", tags="dynamic"
@@ -684,13 +685,7 @@ class App:
 
 def run_smoke_test(root, app):
     """Presses keys by itself for a few seconds, then closes the window; returns the errors met."""
-    errors = []
-
-    def report(kind, error, trace):
-        errors.append(error)
-        root.destroy()
-
-    root.report_callback_exception = report
+    errors = catch_errors(root)
     keys = ["Left", "Right", "Up", "x", "z", "Down", "c", "g", "t", "p", "p", "space", "r"]
 
     def press(count=0):
@@ -701,25 +696,11 @@ def run_smoke_test(root, app):
             root.destroy()
 
     root.after(500, press)
-    root.after(30000, root.destroy)
     return errors
 
 
 def main():
-    # The build workflow starts the .exe with --smoke-test: any error makes the exit code 1.
-    smoke_test = "--smoke-test" in sys.argv
-    enable_dpi_awareness()
-    try:
-        root = tk.Tk()
-        app = App(root)
-        errors = run_smoke_test(root, app) if smoke_test else []
-        root.mainloop()
-    except Exception:
-        if smoke_test:
-            sys.exit(1)
-        raise
-    if errors:
-        sys.exit(1)
+    run_game(App, run_smoke_test, PROGRESS_FILE)
 
 
 if __name__ == "__main__":

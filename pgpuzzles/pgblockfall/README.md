@@ -34,9 +34,15 @@ Run it in the top folder of the repository, or start the game from the launcher 
 
 Clearing 1, 2, 3 or 4 rows at once scores 100, 300, 500 or 800 points, times the level.
 
-The landing guide is off when the game starts. The game starts in the theme Windows uses for
-apps, and in the dark theme on other systems. Press T, or click the Dark mode switch, to change
-it. The window sizes itself to the screen.
+A piece that can't fall locks after half a second, so you can slide or turn it at the last moment.
+Each move or turn that works while it rests starts the half second again, up to 15 times for each
+piece. A hard drop locks the piece at once. A piece that you slide off an edge falls again.
+
+The game keeps your best score, which shows under the score, the theme and the landing guide
+(G) in the file `.blockfall.json` in your home folder, and reads them at the next start. Delete the
+file to forget them. Without a file the landing guide is off, and the game starts in the theme
+Windows uses for apps, and in the dark theme on other systems. Press T, or click the Dark mode
+switch, to change it. The window sizes itself to the screen.
 
 ## Windows executable
 
@@ -51,7 +57,8 @@ without the launcher.
 ## Development
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
-a window:
+a window. The `Game` is given the time in milliseconds (`update(now)`), so the lock delay is
+tested without waiting:
 
 ```
 python -m unittest pgpuzzles.pgblockfall.test_pgblockfall

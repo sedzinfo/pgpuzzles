@@ -343,6 +343,43 @@ class TestProgress(unittest.TestCase):
                 App(tk.Toplevel(root), path)
 
 
+class TestBoards(unittest.TestCase):
+    """The rules of the saved boards are tested in test_window.py: here a real game saves and resumes."""
+
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / "progress.json"
+
+    def test_each_level_keeps_its_own_board_in_the_file(self):
+        app = App(self.root, self.path)
+        pour = app.game.hint()
+        app.pour(*pour)
+        app.open_level(2)
+        app.open_level(1)
+        self.assertEqual(app.game.pours, 1)
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["level"], 1)
+        self.assertEqual(list(saved["boards"]), ["1"])
+        self.assertNotIn("board", saved)
+        other = App(tk.Toplevel(self.root), self.path)
+        self.assertEqual((other.game.level, other.game.pours), (1, 1))
+        other.on_key(SimpleNamespace(keysym="r", keycode=0))
+        self.assertEqual(other.game.pours, 0)
+
+    def test_a_file_with_the_old_single_board_is_still_read(self):
+        game = Game(level=3)
+        game.pour(*game.hint())
+        self.path.write_text(json.dumps({"level": 3, "board": game.get_board()}), encoding="utf-8")
+        app = App(self.root, self.path)
+        self.assertEqual((app.game.level, app.game.pours), (3, 1))
+
+
 class TestErase(unittest.TestCase):
     def setUp(self):
         try:
