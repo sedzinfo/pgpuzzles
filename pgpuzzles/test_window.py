@@ -168,6 +168,36 @@ class TestWindow(WindowTestCase):
         self.assertEqual(app.fonts["extra"].actual("weight"), "bold")
         self.assertEqual(app.scale(10), round(10 * app.u))
 
+    def test_fonts_are_in_pixels_of_the_window_and_a_game_font_wins_over_a_base_one(self):
+        class BigBody(StandInApp):
+            FONTS = {"body": (40, "bold")}
+
+        app = self.make_app()
+        self.assertEqual(int(app.fonts["body"].cget("size")), -app.scale(window.BASE_FONTS["body"][0]))
+        big = BigBody(tk.Toplevel(self.root), self.path)
+        self.assertEqual(int(big.fonts["body"].cget("size")), -big.scale(40))
+        self.assertEqual(big.fonts["body"].cget("weight"), "bold")
+
+    def test_the_theme_colors_the_window_and_its_title_bar(self):
+        dark = []
+        with mock.patch.object(window, "set_title_bar", lambda root, flag: dark.append(flag)):
+            app = self.make_app(theme="dark")
+            self.assertEqual(self.root.cget("bg"), app.THEMES["dark"]["page"])
+            app.toggle_theme()
+            self.assertEqual(self.root.cget("bg"), app.THEMES["light"]["page"])
+        self.assertEqual(dark, [True, False])
+
+    def test_the_window_fits_a_small_screen_grows_on_a_big_one_and_keeps_its_size(self):
+        sizes = []
+        for monitor in ((100, 50, 800, 600), (0, 0, 2560, 1440)):
+            with mock.patch.object(window, "get_monitor", return_value=monitor):
+                app = StandInApp(tk.Toplevel(self.root), self.path)
+            self.assertLessEqual(app.width, monitor[2], monitor)
+            self.assertLessEqual(app.height, monitor[3], monitor)
+            self.assertEqual([int(v) for v in app.root.tk.splitlist(app.root.resizable())], [0, 0])
+            sizes.append((app.width, app.height))
+        self.assertGreater(sizes[1][1], sizes[0][1])
+
     def test_side_layout_puts_the_cards_inside_the_window(self):
         app = self.make_app()
         for box in (app.card_box, app.level_box, app.keys_box, app.switch_box):
@@ -226,10 +256,13 @@ class TestSmokeTest(unittest.TestCase):
             pass
 
     def test_an_error_in_a_callback_is_reported_and_closes_the_window(self):
-        errors = catch_errors(self.root)
+        gave_up = []
+        errors = catch_errors(self.root, give_up=lambda: (gave_up.append(1), self.root.destroy()), wait_ms=5000)
         self.root.after(1, lambda: 1 / 0)
         self.root.mainloop()
         self.assertEqual([type(error) for error in errors], [ZeroDivisionError])
+        # The error closed the window, not the watchdog.
+        self.assertEqual(gave_up, [])
 
     def test_the_watchdog_closes_the_window(self):
         catch_errors(self.root, wait_ms=20)
@@ -287,6 +320,27 @@ class TestRunGame(unittest.TestCase):
             raise RuntimeError("broken")
 
         self.assertEqual(self.run_smoke(play), 1)
+
+    def test_a_smoke_test_never_gets_the_progress_file(self):
+        files = []
+
+        class Recording(StandInApp):
+            def __init__(self, root, progress_file=None):
+                files.append(progress_file)
+                super().__init__(root, progress_file)
+
+        def play(root, app):
+            errors = catch_errors(root)
+            root.after(5, root.destroy)
+            return errors
+
+        self.addCleanup(self.close_windows)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            with mock.patch.object(sys, "argv", ["game", "--smoke-test"]), mock.patch.object(window, "enable_dpi_awareness"):
+                run_game(Recording, play, path)
+            self.assertFalse(path.exists())
+        self.assertEqual(files, [None])
 
     def test_a_game_that_raises_without_a_smoke_test_raises(self):
         def play(root, app):
@@ -401,6 +455,14 @@ class TestBoards(WindowTestCase):
             self.press(app, "e")
             self.assertIn("stars", app.progress, other)
             self.press(app, "x")
+
+    def test_another_message_under_the_board_is_not_the_question(self):
+        app = self.make_app()
+        app.remember(stars={"1": 3})
+        app.message = "Build a bridge between the marked islands."
+        self.press(app, "e")
+        self.assertEqual(app.message, ERASE_TIP)
+        self.assertEqual(self.saved()["stars"], {"1": 3})
 
     def test_shift_before_e_keeps_the_question(self):
         app = self.make_app()

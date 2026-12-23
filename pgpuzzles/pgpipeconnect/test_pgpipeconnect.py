@@ -375,6 +375,28 @@ class TestProgress(unittest.TestCase):
             self.assertEqual((app.game.level, app.message), (1, TIPS["start"]))
             self.assertEqual(load_progress(path), {"level": 1, "theme": "light"})
 
+    def test_a_click_takes_back_the_question_to_erase(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            path.write_text('{"level": 2, "stars": {"1": 3}}', encoding="utf-8")
+            app = App(tk.Toplevel(root), path)
+            empty = next(cell for cell in range(app.game.size ** 2) if app.game.get_color(cell) is None)
+            # A click on an empty cell, then one beside the board.
+            for x, y in (app.get_place(empty), (1, 1)):
+                app.on_key(SimpleNamespace(keysym="e", keycode=0))
+                self.assertEqual(app.message, TIPS["erase"])
+                app.on_press(SimpleNamespace(x=x, y=y))
+                self.assertNotEqual(app.message, TIPS["erase"])
+                # The next E asks again: it does not erase.
+                app.on_key(SimpleNamespace(keysym="e", keycode=0))
+                app.on_key(SimpleNamespace(keysym="x", keycode=0))
+                self.assertEqual(load_progress(path)["stars"], {"1": 3})
+
 
 if __name__ == "__main__":
     unittest.main()

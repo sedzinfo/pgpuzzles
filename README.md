@@ -26,9 +26,10 @@ without Python.
 | [Slide Tiles](pgpuzzles/pgslidetiles) | Put the numbered tiles in order. | 100 |
 
 In the games with fixed levels, each level is at least as hard as the one before. You get up to three
-stars a level, H shows a hint, and the game saves where you are in a file in your home folder. Every
-game has a light and a dark theme and sizes its window to the screen. The README of each game, linked
-above, explains its rules and keys.
+stars a level, and H shows a hint. The game saves where you are in a file in your home folder, and
+each level you leave unfinished stays as you left it. Arrow Untangle saves its level as well, and
+Blockfall your best score. Every game has a light and a dark theme and sizes its window to the
+screen. The README of each game, linked above, explains its rules and keys.
 
 ## Installation
 
@@ -66,7 +67,8 @@ pgpuzzles
 ```
 
 Click a game, or choose one with the arrow keys and press Enter: it opens in a window of its own. The
-launcher stays open and shows the level and the stars of each game that saves them. T changes the theme and Esc closes it.
+launcher stays open and shows how far you are in each game: the level and the stars, or the best
+score of Blockfall. T changes the theme and Esc closes it.
 
 Each game also starts on its own, by the name of its folder, such as `pgbridges` or `pgliquidsort`.
 
@@ -213,7 +215,8 @@ The pictures of the games follow your GitHub theme, dark or light. The README of
 
 Each game is a folder of the package [pgpuzzles](pgpuzzles), with these parts:
 
-- the game itself, such as `pgbridges.py`: the rules in the `Game` class and the window in `App`;
+- the game itself, such as `pgbridges.py`: the rules in the `Game` class and the window in `App`,
+  which builds on window.py;
 - its tests, such as `test_pgbridges.py`;
 - its levels, `levels.txt`, and `make_levels.py`, which makes them (Arrow Untangle makes its levels
   as you play, and Blockfall has none);
@@ -224,9 +227,18 @@ Their screenshots are in [screenshots](screenshots), named after the folder of t
 theme, such as `pgbridges-dark.png` and `pgbridges-light.png`. Those of the launcher are
 `launcher-dark.png` and `launcher-light.png`.
 
-What the games share is in [helpers.py](pgpuzzles/helpers.py): colors, shapes, fonts, the theme of
-the system, the monitor under the mouse pointer, the keys and the saved progress. A fix there reaches
-every game. The launcher is [launcher.py](pgpuzzles/launcher.py).
+What the games share is in two files, and a fix in either reaches every game:
+
+- [window.py](pgpuzzles/window.py) is the window. `Window` sizes it to the screen and draws the side
+  cards, the Controls card and the Dark mode switch; the launcher, Arrow Untangle and Blockfall build
+  on it. `GameWindow` adds what the games with levels have: the stars, the board of each level, the
+  next level and E, which erases the progress. `BASE_THEMES` holds the colors that all games share,
+  and `SHARED_CONTROLS` the rows of T, E and Esc that end every Controls card.
+- [helpers.py](pgpuzzles/helpers.py) holds the small helpers: colors, shapes, fonts, the theme of
+  the system, the monitor under the mouse pointer, the keys and the saved progress.
+
+Their tests are [test_window.py](pgpuzzles/test_window.py) and
+[test_helpers.py](pgpuzzles/test_helpers.py). The launcher is [launcher.py](pgpuzzles/launcher.py).
 
 Run all tests in the top folder:
 
@@ -241,7 +253,8 @@ python -m unittest pgpuzzles.pgbridges.test_pgbridges
 python -m pgpuzzles.pgbridges.make_levels
 ```
 
-To add a game, give it a folder like the others, and list it in `GAMES` in launcher.py and in
+To add a game, give it a folder like the others, with an `App` that builds on `GameWindow` (or on
+`Window`, for a game without levels), and list it in `GAMES` in launcher.py and in
 `[project.gui-scripts]` in [pyproject.toml](pyproject.toml). Its `levels.txt` goes into the executable
 and into an installed copy by itself. The tests of the launcher check that every game folder is listed.
 

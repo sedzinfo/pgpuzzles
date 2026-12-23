@@ -75,7 +75,7 @@ CONTROLS = [
     (["U"], "Undo"),
     (["H"], "Hint"),
     (["R"], "Restart level"),
-    (["PgUp", "PgDn"], "Other level"),
+    (["←", "→"], "Other level"),
 ]
 
 # A block lies along a row (horizontal) or a column, which is its line. It is length cells long and

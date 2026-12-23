@@ -69,6 +69,11 @@ class TestGetKey(unittest.TestCase):
             self.assertEqual(get_key(press("Greek_alpha", ord("A"))), "a")
             self.assertEqual(get_key(press("Greek_omega", ord("Z"))), "z")
 
+    def test_the_enter_key_of_the_number_pad_is_return(self):
+        for platform in ("linux", "darwin", "win32"):
+            with mock.patch.object(helpers.sys, "platform", platform):
+                self.assertEqual(get_key(press("KP_Enter", 13)), "return", platform)
+
 
 class TestLoadProgress(unittest.TestCase):
     def setUp(self):
@@ -121,6 +126,15 @@ class TestLoadProgress(unittest.TestCase):
 
     def test_stars_with_nothing_to_keep_stay_an_empty_dictionary(self):
         self.assertEqual(self.read('{"stars": {"1": 0, "2": 1.0}}'), {"stars": {}})
+
+    def test_a_file_nested_too_deep_gives_an_empty_dictionary(self):
+        self.assertEqual(self.read("[" * 100000), {})
+        self.assertEqual(self.read('{"a": ' * 100000), {})
+
+    def test_stars_of_a_level_not_written_in_the_digits_0_to_9_are_left_out(self):
+        # An Arabic-Indic 3, a superscript 2 and a full-width 7 are digits to Python, but not levels.
+        text = '{"stars": {"1": 3, "\\u0663": 2, "\\u00b2": 1, "\\uff17": 3}}'
+        self.assertEqual(self.read(text), {"stars": {"1": 3}})
 
     def test_a_number_too_big_for_a_float_is_left_out(self):
         self.assertEqual(self.read('{"stars": {"1": 1e999}}'), {"stars": {}})
