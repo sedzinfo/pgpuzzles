@@ -2,15 +2,16 @@
 `python -m unittest pgpuzzles.pgminefield.test_pgminefield` in the top folder of the repository."""
 
 import json
-import sys
 import tempfile
 import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
+from pgpuzzles.pgminefield import pgminefield
 from pgpuzzles.pgminefield.pgminefield import (
-    LEVELS_FILE, LIVES, TIPS, App, Game, Solver, count_mines, get_key, get_neighbors, load_progress, open_area, read_level,
+    LEVELS_FILE, LIVES, TIPS, App, Game, Solver, count_mines, get_neighbors, open_area, read_level,
     read_levels, solve_board,
 )
 from pgpuzzles.pgminefield.make_levels import LEVELS, measure
@@ -311,25 +312,70 @@ class TestLevels(unittest.TestCase):
         self.assertEqual((level.difficulty, level.multi), (5, 1))
 
 
-class TestKeys(unittest.TestCase):
-    def test_keys_are_named_in_lowercase(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Left", keycode=37)), "left")
-        self.assertEqual(get_key(SimpleNamespace(keysym="F", keycode=70)), "f")
+# A board where the number in the middle (cell 4) has two mines (cells 2 and 6) and three safe cells
+# (5, 7 and 8) closed. Only the cells 0, 1, 3 and 4 are open at the start.
+CHORD = ("o.#", "...", "#..")
 
-    @unittest.skipUnless(sys.platform == "win32", "only Windows numbers the letter keys by their Latin letters")
-    def test_letter_keys_work_with_a_greek_layout(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Greek_phi", keycode=70)), "f")
+
+class TestChord(unittest.TestCase):
+    def test_a_number_with_its_flags_opens_the_cells_around_it(self):
+        game = make_game(*CHORD)
+        self.assertEqual(game.opened, {0, 1, 3, 4})
+        game.flag(2)
+        game.flag(6)
+        results = game.chord(4)
+        self.assertEqual({result.cell for result in results}, {5, 7, 8})
+        self.assertEqual(game.opened, {0, 1, 3, 4, 5, 7, 8})
+        self.assertEqual(game.hits, [])
+        self.assertTrue(game.won)
+
+    def test_a_cell_that_a_cascade_opened_is_not_opened_again(self):
+        game = make_game(*CHORD)
+        game.flag(2)
+        game.flag(6)
+        cells = [result.cell for result in game.chord(4)]
+        self.assertEqual(len(cells), len(set(cells)))
+        self.assertEqual(sum(len(result.opened) for result in game.chord(4)), 0)
+
+    def test_a_wrong_flag_means_a_mine_is_hit(self):
+        game = make_game(*CHORD)
+        game.flag(2)
+        game.flag(5)
+        results = game.chord(4)
+        self.assertEqual(game.hits, [6])
+        self.assertEqual(game.lives, LIVES - 1)
+        self.assertEqual([result.hit for result in results if result.cell == 6], [True])
+        # The 0 in the corner opens the cell with the wrong flag in its cascade, as a click would.
+        self.assertEqual(game.opened, {0, 1, 3, 4, 5, 7, 8})
+
+    def test_a_mine_that_was_hit_counts_as_marked(self):
+        game = make_game(*CHORD)
+        game.open(2)
+        self.assertEqual(game.chord(4), [])
+        game.flag(6)
+        self.assertEqual({result.cell for result in game.chord(4)}, {5, 7, 8})
+
+    def test_chord_that_would_open_nothing_does_nothing(self):
+        game = make_game(*CHORD)
+        self.assertEqual(game.chord(4), [])
+        game.flag(2)
+        self.assertEqual(game.chord(4), [])
+        game.flag(6)
+        game.flag(5)
+        self.assertEqual(game.chord(4), [])
+        self.assertEqual((game.opened, game.hits), ({0, 1, 3, 4}, []))
+        # A closed cell, a flagged one and a 0 have nothing to open.
+        self.assertEqual((game.chord(7), game.chord(2), game.chord(0)), ([], [], []))
+
+    def test_chord_does_nothing_after_the_lives_are_gone(self):
+        game = make_game(*CHORD)
+        game.flags = {2, 6}
+        game.hits = [2, 6, 2]
+        self.assertTrue(game.lost)
+        self.assertEqual(game.chord(4), [])
 
 
 class TestProgress(unittest.TestCase):
-    def test_progress_file_that_cannot_be_read_is_ignored(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            self.assertEqual(load_progress(path), {})
-            for text, progress in (("", {}), ("[1]", {}), ('{"level": 7}', {"level": 7})):
-                path.write_text(text, encoding="utf-8")
-                self.assertEqual(load_progress(path), progress)
-
     def test_level_goes_on_from_a_saved_board(self):
         game = Game(30)
         game.hint()
@@ -352,23 +398,6 @@ class TestProgress(unittest.TestCase):
         for other in wrong:
             self.assertFalse(game.resume(other), other)
         self.assertTrue(game.resume(board))
-
-    def test_load_progress_drops_values_of_the_wrong_type(self):
-        cases = [
-            ('{"level": 3.0}', {}),
-            ('{"level": "3"}', {}),
-            ('{"level": true}', {}),
-            ('{"stars": []}', {}),
-            ('{"stars": "abc"}', {}),
-            ('{"stars": null}', {}),
-            ('{"level": 3, "stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "5": "2", "x": 2, "6": true, "7": 1}}',
-             {"level": 3, "stars": {"1": 3, "7": 1}}),
-        ]
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            for text, expected in cases:
-                path.write_text(text, encoding="utf-8")
-                self.assertEqual(load_progress(path), expected, text)
 
     def test_app_starts_with_a_damaged_progress_file(self):
         try:
@@ -450,6 +479,82 @@ class TestClearedLevel(unittest.TestCase):
         self.assertLessEqual(set(g.mines), drawn)
         for mine in g.mines:
             self.assertIn(("flag", mine), app.events)
+
+
+class TestChordClicks(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.app = App(self.root, Path(self.folder.name) / "progress.json")
+        self.app.game = make_game(*CHORD)
+        self.app.reset_board()
+        self.app.draw_static()
+        self.app.draw()
+        # A window that is not on the screen yet gets no events from event_generate.
+        self.root.update()
+
+    def at(self, cell):
+        left, top, right, bottom = self.app.get_box(cell)
+        return SimpleNamespace(x=(left + right) / 2, y=(top + bottom) / 2)
+
+    def test_a_click_on_an_open_number_with_its_flags_opens_around_it(self):
+        app = self.app
+        app.on_flag(self.at(2))
+        app.on_click(self.at(4))
+        self.assertEqual(app.game.opened, {0, 1, 3, 4})
+        app.on_flag(self.at(6))
+        app.on_click(self.at(4))
+        self.assertTrue(app.game.won)
+        for cell in (5, 7, 8):
+            self.assertIn(("pop", cell), app.events)
+        self.assertEqual(app.progress["stars"], {"1": 3})
+
+    def test_a_wrong_flag_costs_a_life_and_a_star(self):
+        app = self.app
+        app.on_flag(self.at(2))
+        app.on_flag(self.at(5))
+        app.on_click(self.at(4))
+        self.assertEqual(app.game.hits, [6])
+        self.assertIn(("boom", 6), app.events)
+        self.assertEqual(app.message, TIPS["hit"])
+        self.assertEqual(app.game.stars, 2)
+
+    def test_a_chord_that_opens_nothing_changes_nothing(self):
+        app = self.app
+        app.message = "kept"
+        app.on_click(self.at(4))
+        app.on_click(self.at(0))
+        self.assertEqual((app.game.opened, app.game.flags, app.events), ({0, 1, 3, 4}, set(), {}))
+        self.assertEqual(app.message, "kept")
+
+    def test_the_middle_button_chords_off_a_mac_and_flags_on_a_mac(self):
+        app = self.app
+        app.bind_mouse(False)
+        app.on_flag(self.at(2))
+        app.on_flag(self.at(6))
+        app.canvas.event_generate("<Button-2>", x=self.at(4).x, y=self.at(4).y)
+        self.assertTrue(app.game.won)
+        app.open_level()
+        app.game = make_game(*CHORD)
+        app.reset_board()
+        app.bind_mouse(True)
+        app.canvas.event_generate("<Button-2>", x=self.at(5).x, y=self.at(5).y)
+        self.assertEqual(app.game.flags, {5})
+        app.canvas.event_generate("<Button-3>", x=self.at(5).x, y=self.at(5).y)
+        self.assertEqual(app.game.flags, set())
+
+    def test_the_window_binds_button_2_to_flag_only_on_a_mac(self):
+        calls = []
+        for platform in ("darwin", "win32", "linux"):
+            fake = SimpleNamespace(platform=platform)
+            with mock.patch.object(pgminefield, "sys", fake), mock.patch.object(App, "bind_mouse", lambda _, mac: calls.append(mac)):
+                App(tk.Toplevel(self.root))
+        self.assertEqual(calls, [True, False, False])
 
 
 class TestPointer(unittest.TestCase):

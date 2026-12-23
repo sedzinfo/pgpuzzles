@@ -153,6 +153,13 @@ class TestWindow(WindowTestCase):
             self.assertEqual(self.make_app().theme, "light")
             self.assertEqual(self.make_app(theme="dark").theme, "dark")
 
+    def test_a_theme_in_the_file_that_is_not_a_name_is_left_out(self):
+        with mock.patch.object(window, "get_system_theme", return_value="light"):
+            for value in ('["dark"]', '{"dark": 1}', "1", "null", "true"):
+                self.path.write_text(f'{{"theme": {value}}}', encoding="utf-8")
+                self.assertEqual(self.make_app().theme, "light", value)
+                self.assertEqual(self.make_app(theme="dark").theme, "dark", value)
+
     def test_window_has_a_title_a_canvas_of_its_size_and_fonts(self):
         app = self.make_app()
         self.assertEqual(self.root.title(), "Stand-in")
@@ -174,6 +181,17 @@ class TestWindow(WindowTestCase):
         texts = [app.canvas.itemcget(item, "text") for item in app.canvas.find_all() if app.canvas.type(item) == "text"]
         for text in ("Click", "←", "→", "Pour", "Other level", "Dark mode"):
             self.assertIn(text, texts)
+
+    def test_the_shared_rows_follow_the_rows_of_the_game(self):
+        app = self.make_app()
+        rows = ["Pour", "Other level", "Theme", "Erase progress", "Quit"]
+        y = {
+            app.canvas.itemcget(item, "text"): app.canvas.coords(item)[1]
+            for item in app.canvas.find_all() if app.canvas.type(item) == "text"
+        }
+        heights = [y[row] for row in rows]
+        self.assertEqual(heights, sorted(set(heights)))
+        self.assertEqual([keys for keys, action in Window.SHARED_CONTROLS], [["T"], ["Esc"]])
 
     def test_card_has_a_border_only_when_asked(self):
         app = self.make_app()
@@ -393,14 +411,6 @@ class TestBoards(WindowTestCase):
             self.press(app, "e")
             self.assertNotIn("stars", app.progress, modifier)
             app.remember(stars={"1": 3})
-
-    def test_a_game_that_cannot_erase_ignores_e(self):
-        app = self.make_app()
-        app.CAN_ERASE = False
-        app.remember(stars={"1": 3})
-        self.assertFalse(app.handle_key("e"))
-        self.assertEqual(app.message, "")
-        self.assertTrue(app.handle_key("r"))
 
     def test_the_question_to_erase_shows_under_the_board(self):
         app = self.make_app()

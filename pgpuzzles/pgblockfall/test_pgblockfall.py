@@ -249,6 +249,12 @@ class TestWindow(unittest.TestCase):
         self.addCleanup(self.close, app)
         return app
 
+    def destroy_root(self):
+        try:
+            self.root.destroy()
+        except tk.TclError:
+            pass
+
     def close(self, app):
         for timer in (app.after_id, app.lock_id, app.flash_id):
             if timer is not None:
@@ -274,9 +280,45 @@ class TestWindow(unittest.TestCase):
         app.refresh()
         score = app.game.score
         self.assertGreater(score, 0)
+        app.save_best()
         self.assertEqual(self.read()["best"], score)
         again = self.make_app()
         self.assertEqual(again.best, score)
+
+    def test_the_best_is_written_when_the_game_ends_not_at_every_point(self):
+        app = App(self.root, self.path)
+        self.addCleanup(self.close, app)
+        writes = []
+        app.remember = lambda **values: writes.append(values)
+        for _ in range(5):
+            app.game.soft_drop()
+            app.refresh()
+        self.assertGreater(app.best, 0)
+        self.assertEqual(writes, [])
+        app.game.over = True
+        app.refresh()
+        app.refresh()
+        self.assertEqual(writes, [{"best": app.best}])
+
+    def test_the_best_is_written_on_restart_and_on_quit(self):
+        self.root = tk.Tk()
+        self.addCleanup(self.destroy_root)
+        app = self.make_app()
+        app.game.hard_drop()
+        app.refresh()
+        self.assertFalse(self.path.exists())
+        self.press(app, "r")
+        self.assertEqual(self.read()["best"], app.best)
+        app.game.score = app.best + 5
+        app.refresh()
+        best = app.best
+        self.assertGreater(best, self.read()["best"])
+        self.press(app, "escape")
+        self.assertEqual(self.read()["best"], best)
+
+    def test_a_huge_best_in_the_file_is_ignored(self):
+        self.path.write_text('{"best": %d}' % 10 ** 30, encoding="utf-8")
+        self.assertEqual(self.make_app().best, 0)
 
     def test_the_best_score_stays_after_a_worse_game(self):
         self.path.write_text('{"best": 5000}', encoding="utf-8")
@@ -292,6 +334,7 @@ class TestWindow(unittest.TestCase):
         app.game.hard_drop()
         app.refresh()
         self.assertEqual(app.best, app.game.score)
+        app.save_best()
         self.assertEqual(self.read()["best"], app.game.score)
 
     def test_the_best_is_drawn_in_the_score_card_only_when_there_is_one(self):

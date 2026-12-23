@@ -2,7 +2,7 @@
 
 Drag from an island toward a neighbor to build a bridge to it. Drag again for a double bridge, and a
 third time to remove it. Every island needs as many bridges as its number, bridges can't cross, and
-all islands must end up joined into one group. A click on a bridge removes it.
+all islands must end up joined into one group. A click on a bridge takes one bridge off.
 
 Run it with `python -m pgpuzzles.pgbridges` in the top folder of the repository. It needs only the
 Python standard library, pgpuzzles/helpers.py, pgpuzzles/window.py and levels.txt. With `--smoke-test`
@@ -18,7 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from pgpuzzles.helpers import create_round_rect, get_key, mix_color
-from pgpuzzles.window import ERASE_TIP, INSET, GameWindow, catch_errors, run_game
+from pgpuzzles.window import BASE_THEMES, ERASE_TIP, INSET, GameWindow, catch_errors, run_game
 
 LEVELS_FILE = Path(__file__).with_name("levels.txt")
 PROGRESS_FILE = Path.home() / ".bridges.json"
@@ -42,19 +42,8 @@ DIRECTIONS = ((1, 0), (0, 1), (-1, 0), (0, -1))
 
 THEMES = {
     "dark": {
-        "page": "#12202b",
-        "card": "#1b2e3d",
-        "shadow": "#0d1720",
-        "frame": "#46697f",
+        **BASE_THEMES["dark"],
         "board": "#0b1822",
-        "line": "#24394a",
-        "keycap": "#27404f",
-        "keyedge": "#162733",
-        "track": "#32506a",
-        "knob": "#12202b",
-        "text": "#eaf3f8",
-        "muted": "#8aa8ba",
-        "accent": "#ffb347",
         "dot": "#1d3345",
         "island": "#ecd7a6",
         "ring": "#a68a52",
@@ -66,19 +55,8 @@ THEMES = {
         "plank_edge": "#6b4725",
     },
     "light": {
-        "page": "#e1edf3",
-        "card": "#f8fbfc",
-        "shadow": "#c3d3dc",
-        "frame": "#7d9bad",
+        **BASE_THEMES["light"],
         "board": "#f4fafc",
-        "line": "#d5e5ed",
-        "keycap": "#e3edf2",
-        "keyedge": "#c6d6df",
-        "track": "#bdd0db",
-        "knob": "#ffffff",
-        "text": "#14222c",
-        "muted": "#57707f",
-        "accent": "#d9480f",
         "dot": "#cfe0e9",
         "island": "#f5e4b8",
         "ring": "#a8873f",
@@ -99,9 +77,12 @@ TIPS = {
     "apart": "Every island has its bridges, but they are not one group.",
     "add": "Build a bridge between the marked islands.",
     "remove": "This bridge is not in the solution: click it to remove it.",
+    "remove_one": "One bridge of this pair is too many: click it to take one off.",
+    "remove_both": "Neither bridge of this pair is in the solution: click it twice to remove both.",
     "erase": ERASE_TIP,
 }
 
+# The rows of the Controls card. window.py adds the rows of T, E and Esc after them.
 CONTROLS = [
     (["Drag"], "Bridge"),
     (["Click"], "Remove"),
@@ -109,9 +90,6 @@ CONTROLS = [
     (["H"], "Hint"),
     (["R"], "Restart level"),
     (["←", "→"], "Other level"),
-    (["T"], "Theme"),
-    (["E"], "Erase progress"),
-    (["Esc"], "Quit"),
 ]
 
 Level = namedtuple("Level", "islands width height fewest key")
@@ -491,10 +469,10 @@ class Game:
         return self.set_count(link, (self.counts[link] + 1) % 3)
 
     def erase(self, link):
-        """Removes the bridges of a link. Returns False if there were none."""
+        """Takes one bridge off a link, so a double bridge keeps one. Returns False if there were none."""
         if not self.counts[link]:
             return False
-        self.set_count(link, 0)
+        self.set_count(link, self.counts[link] - 1)
         return True
 
     def set_count(self, link, count):
@@ -681,8 +659,17 @@ class App(GameWindow):
         hint = self.game.hint()
         self.save_board()
         self.hint = hint
-        self.message = "" if hint is None else TIPS["add" if hint[1] > 0 else "remove"]
+        self.message = "" if hint is None else self.get_hint_tip(hint)
         self.draw()
+
+    def get_hint_tip(self, hint):
+        """Returns what the hint asks the player to do, for the bridges that the link has now."""
+        link, change = hint
+        if change > 0:
+            return TIPS["add"]
+        if self.game.counts[link] == 1:
+            return TIPS["remove"]
+        return TIPS["remove_one" if self.game.solution[link] == 1 else "remove_both"]
 
     def build(self, link):
         """Handles a drag toward a link: one bridge more, or the bridges removed after two."""
@@ -697,7 +684,7 @@ class App(GameWindow):
             self.after_move()
 
     def erase(self, link):
-        """Handles a click on a bridge: it goes."""
+        """Handles a click on a bridge: one bridge of its link goes."""
         self.hint, self.message = None, ""
         if self.game.erase(link):
             self.after_move()
@@ -778,7 +765,7 @@ class App(GameWindow):
             link, change = self.hint
             marked.update(g.net.ends[link])
             self.draw_bridge(link, g.counts[link] + max(change, 0), k["accent"], k["plank_edge"], 0.1)
-        if hover_link is not None:
+        if hover_link is not None and g.counts[hover_link]:
             count = g.counts[hover_link]
             color = mix_color(k["plank"], k["accent"], 0.6)
             self.draw_bridge(hover_link, count, color, k["plank_edge"], 0.13 if count == 1 else 0.075)

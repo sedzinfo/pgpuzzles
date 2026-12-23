@@ -12,9 +12,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from pgpuzzles import launcher
+from pgpuzzles import launcher, window
 from pgpuzzles.launcher import (
-    COLUMNS, GAMES, TIPS, App, find_game, get_command, get_environment, get_folder, get_progress,
+    COLUMNS, GAMES, TIPS, App, Place, find_game, get_command, get_environment, get_folder, get_progress,
 )
 
 PACKAGE = Path(launcher.__file__).resolve().parent
@@ -32,7 +32,9 @@ class TestGames(unittest.TestCase):
     def test_titles_are_the_titles_of_the_windows(self):
         for game in GAMES:
             source = Path(game.module.__file__).read_text(encoding="utf-8")
-            self.assertIn(f'root.title("{game.title}")', source, game.name)
+            self.assertTrue(
+                f'root.title("{game.title}")' in source or f'TITLE = "{game.title}"' in source, game.name
+            )
 
     def test_find_game(self):
         self.assertEqual(find_game("pgbridges").title, "Bridges")
@@ -65,24 +67,56 @@ class TestCommand(unittest.TestCase):
 
 
 class TestProgress(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "progress.json"
+        self.game = SimpleNamespace(module=SimpleNamespace(PROGRESS_FILE=self.path))
+
+    def save(self, content):
+        self.path.write_text(content if isinstance(content, str) else json.dumps(content), encoding="utf-8")
+
     def test_level_and_stars(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            game = SimpleNamespace(module=SimpleNamespace(PROGRESS_FILE=path))
-            self.assertIsNone(get_progress(game, 100))
-            path.write_text(json.dumps({"level": 12, "stars": {"1": 3, "2": 2, "3": 1}}), encoding="utf-8")
-            self.assertEqual(get_progress(game, 100), (12, 6))
-            path.write_text(json.dumps({"level": 12}), encoding="utf-8")
-            self.assertEqual(get_progress(game, 100), (12, 0))
-            path.write_text(json.dumps({"level": 101, "stars": {"1": 3}}), encoding="utf-8")
-            self.assertIsNone(get_progress(game, 100))
-            path.write_text("not json", encoding="utf-8")
-            self.assertIsNone(get_progress(game, 100))
+        self.assertIsNone(get_progress(self.game, 100))
+        self.save({"level": 12, "stars": {"1": 3, "2": 2, "3": 1}})
+        self.assertEqual(get_progress(self.game, 100), Place(12, 6, None))
+        self.save({"level": 12})
+        self.assertEqual(get_progress(self.game, 100), Place(12, 0, None))
+        self.save({"level": 101, "stars": {"1": 3}})
+        self.assertIsNone(get_progress(self.game, 100))
+        self.save("not json")
+        self.assertIsNone(get_progress(self.game, 100))
+
+    def test_level_of_a_game_without_a_last_level(self):
+        self.save({"level": 12, "theme": "dark"})
+        self.assertEqual(get_progress(self.game, 0), Place(12, None, None))
+        # There are no stars to count, even if the file has some.
+        self.save({"level": 3, "stars": {"1": 3}})
+        self.assertEqual(get_progress(self.game, 0), Place(3, None, None))
+        for level in (0, -1, True, 2.5, "7", None):
+            self.save({"level": level})
+            self.assertIsNone(get_progress(self.game, 0), level)
+
+    def test_best_score(self):
+        self.save({"best": 1240, "theme": "light", "guide": True})
+        self.assertEqual(get_progress(self.game, 0), Place(None, None, 1240))
+        for best in (0, -5, True, 1.5, "9", None, [1]):
+            self.save({"best": best})
+            self.assertIsNone(get_progress(self.game, 0), best)
+        # A level that is not valid does not hide a good score.
+        self.save({"level": 500, "best": 30})
+        self.assertEqual(get_progress(self.game, 100), Place(None, None, 30))
+
+    def test_files_that_can_not_be_used(self):
+        self.assertIsNone(get_progress(self.game, 0))
+        for text in ("", "not json", "[1, 2]", "null", '{"level": "x", "best": "y"}'):
+            self.save(text)
+            self.assertIsNone(get_progress(self.game, 0), text)
+            self.assertIsNone(get_progress(self.game, 100), text)
 
     def test_games_that_keep_no_progress(self):
         self.assertIsNone(get_progress(SimpleNamespace(module=SimpleNamespace()), 0))
-        for name in ("pgarrowuntangle", "pgblockfall"):
-            self.assertIsNone(get_progress(find_game(name), 0))
+        self.assertIsNone(get_progress(SimpleNamespace(module=SimpleNamespace(PROGRESS_FILE=None)), 0))
 
 
 class FakeProcess:
@@ -118,7 +152,7 @@ class TestWindow(unittest.TestCase):
         # On Linux get_monitor() runs xrandr through subprocess.run(), which would get the fake Popen
         # above: these tests take the whole screen as the monitor, as get_monitor() does on Windows.
         patcher = mock.patch.object(
-            launcher, "get_monitor", lambda root: (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
+            window, "get_monitor", lambda root: (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
         )
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -192,16 +226,55 @@ class TestWindow(unittest.TestCase):
 
     def test_the_cards_show_the_level_and_the_stars(self):
         game = find_game("pgliquidsort")
-        self.app.places[game.name] = (12, 31)
+        self.app.places[game.name] = Place(12, 31, None)
         self.app.draw()
         self.assertIn(f"Level 12 of {self.app.levels[game.name]}", self.texts())
         self.assertIn("31", self.texts())
+
+    def test_the_card_of_a_game_without_a_last_level_shows_the_level(self):
+        self.app.places["pgarrowuntangle"] = Place(12, None, None)
+        self.app.draw()
+        self.assertIn("Level 12", self.texts())
+        self.assertFalse([text for text in self.texts() if text.startswith("Level 12 of")])
+        self.assertEqual(self.stars(), 0)
+
+    def test_the_card_of_a_game_with_a_best_score_shows_it(self):
+        self.app.places["pgblockfall"] = Place(None, None, 12345)
+        self.app.draw()
+        self.assertIn("Best 12,345", self.texts())
+        self.assertFalse([text for text in self.texts() if text.startswith("Level")])
+        self.assertEqual(self.stars(), 0)
+
+    def test_the_cards_read_the_files_of_the_games(self):
+        with tempfile.TemporaryDirectory() as folder:
+            files = {name: Path(folder) / f"{name}.json" for name in ("pgarrowuntangle", "pgblockfall")}
+            files["pgarrowuntangle"].write_text(json.dumps({"level": 9, "theme": "dark"}), encoding="utf-8")
+            files["pgblockfall"].write_text(json.dumps({"best": 4200, "guide": False}), encoding="utf-8")
+            for name, path in files.items():
+                patcher = mock.patch.object(find_game(name).module, "PROGRESS_FILE", path, create=True)
+                patcher.start()
+                self.addCleanup(patcher.stop)
+            self.app.read_progress()
+            self.app.draw()
+        self.assertEqual(self.app.places["pgarrowuntangle"], Place(9, None, None))
+        self.assertEqual(self.app.places["pgblockfall"], Place(None, None, 4200))
+        self.assertIn("Level 9", self.texts())
+        self.assertIn("Best 4,200", self.texts())
 
     def test_both_themes_draw(self):
         for _ in range(2):
             self.press("t")
             self.assertIn("PUZZLES", self.texts())
-            self.assertEqual(self.app.canvas.cget("bg"), launcher.THEMES[self.app.theme]["page"])
+            self.assertEqual(self.app.canvas.cget("bg"), self.app.THEMES[self.app.theme]["page"])
+
+    def stars(self):
+        """Returns how many star shapes the cards show."""
+        canvas = self.app.canvas
+        accent = self.app.colors["accent"]
+        return sum(
+            1 for item in canvas.find_withtag("cards")
+            if canvas.type(item) == "polygon" and canvas.itemcget(item, "fill") == accent
+        )
 
     def texts(self):
         canvas = self.app.canvas

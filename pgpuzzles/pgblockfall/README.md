@@ -36,7 +36,7 @@ Clearing 1, 2, 3 or 4 rows at once scores 100, 300, 500 or 800 points, times the
 
 A piece that can't fall locks after half a second, so you can slide or turn it at the last moment.
 Each move or turn that works while it rests starts the half second again, up to 15 times for each
-piece. A hard drop locks the piece at once. A piece that you slide off an edge falls again.
+piece. The 15 come back each time the piece falls to a lower row than before. A hard drop locks the piece at once. A piece that you slide off an edge falls again.
 
 The game keeps your best score, which shows under the score, the theme and the landing guide
 (G) in the file `.blockfall.json` in your home folder, and reads them at the next start. Delete the

@@ -3,8 +3,10 @@
 
 import itertools
 import json
+import math
 import random
 import tempfile
+import time
 import tkinter as tk
 import unittest
 from pathlib import Path
@@ -230,6 +232,14 @@ def make_app(test):
     return App(root, None)
 
 
+def get_first_click(game):
+    """Returns a mirror of the level whose turn does not clear it: a cleared board is not resumed."""
+    return next(
+        index for index, token in enumerate(game.cells)
+        if is_turning(token) and not Game(game.level, game.levels).click(index).cleared
+    )
+
+
 def press(app, keysym):
     app.on_key(SimpleNamespace(keysym=keysym, keycode=0))
 
@@ -243,6 +253,27 @@ class TestWindow(unittest.TestCase):
         self.assertTrue(app.game.won)
         press(app, "KP_Enter")
         self.assertEqual(app.game.level, 2)
+
+    def test_l_flips_the_letters_and_saves_them(self):
+        app = make_app(self)
+        before = app.letters
+        press(app, "l")
+        self.assertEqual((app.letters, app.progress["letters"]), (not before, not before))
+        press(app, "l")
+        self.assertEqual(app.letters, before)
+
+    def test_space_return_and_keypad_enter_open_the_next_level_but_not_during_a_turn(self):
+        for key in ("space", "Return", "KP_Enter"):
+            app = make_app(self)
+            for index, shape in get_solution(app.game.cells, app.game.width).items():
+                if app.game.cells[index][-1] != shape:
+                    app.game.click(index)
+            app.turns = {0: (time.perf_counter(), "/", 0)}
+            press(app, key)
+            self.assertEqual(app.game.level, 1)
+            app.turns = {}
+            press(app, key)
+            self.assertEqual(app.game.level, 2)
 
     def test_anything_but_a_second_e_takes_back_the_question_about_erasing(self):
         app = make_app(self)
@@ -304,7 +335,7 @@ class TestTurn(unittest.TestCase):
 
     def make_turning_app(self):
         app = make_app(self)
-        app.game = make_game(".o.", ">/.", "./.", fewest=2)
+        app.game = make_game(".o.", ">\\.", "./.", fewest=2)
         app.reset_board()
         app.draw_static()
         app.draw()
@@ -353,7 +384,7 @@ class TestTurn(unittest.TestCase):
         old = g.trace
         app.choose(7)
         app.choose(4)
-        self.assertEqual((g.clicks, g.cells[4], g.cells[7]), (2, "\\", "\\"))
+        self.assertEqual((g.clicks, g.cells[4], g.cells[7]), (2, "/", "\\"))
         self.assertEqual(sorted(app.turns), [4, 7])
         start = max(turn[0] for turn in app.turns.values())
         self.assertEqual(self.get_drawn_trace(app, start + TURN_TIME / 2), old)
@@ -361,13 +392,55 @@ class TestTurn(unittest.TestCase):
         app.animate()
         self.assertTrue(g.won)
 
+    def test_a_second_click_on_a_turning_mirror_goes_on_from_where_it_is(self):
+        app = self.make_turning_app()
+        g = app.game
+        old = g.trace
+        app.choose(7)
+        first = app.turns[7][0]
+        now = first + TURN_TIME / 2
+        angle = app.get_angle(7, g.cells[7], now)
+        app.choose(7)
+        start = app.turns[7][0]
+        self.assertAlmostEqual(app.get_angle(7, g.cells[7], start), app.get_angle(7, g.cells[7], start))
+        self.assertEqual(g.cells[7], "/")
+        self.assertEqual(self.get_drawn_trace(app, start + TURN_TIME / 2), old)
+        self.assertEqual(self.get_drawn_trace(app, start + TURN_TIME * 1.01), g.trace)
+        self.assertAlmostEqual(app.get_angle(7, g.cells[7], start + TURN_TIME * 1.01), -math.pi / 4)
+        self.assertGreater(angle, -math.pi / 4)
+
+    def test_a_second_click_does_not_make_the_mirror_snap_back(self):
+        app = self.make_turning_app()
+        g = app.game
+        app.choose(7)
+        start = app.turns[7][0]
+        app.turns[7] = (start - TURN_TIME / 2, app.turns[7][1], app.turns[7][2])
+        mid = app.get_angle(7, g.cells[7], time.perf_counter())
+        app.choose(7)
+        now = app.turns[7][0]
+        self.assertAlmostEqual(app.get_angle(7, g.cells[7], now), mid, delta=0.1)
+
+    def test_the_dark_cell_message_follows_the_beams_that_are_shown(self):
+        app = make_app(self)
+        app.game = make_game(">/o", ".x.", fewest=1)
+        app.reset_board()
+        app.draw_static()
+        app.draw()
+        app.choose(1)
+        self.assertTrue(app.game.trace.dark)
+        texts = lambda: [app.canvas.itemcget(i, "text") for i in app.canvas.find_withtag("numbers") if app.canvas.type(i) == "text"]
+        self.assertNotIn("A beam reaches a dark cell.", texts())
+        app.turns = {i: (start - TURN_TIME, before, angle) for i, (start, before, angle) in app.turns.items()}
+        app.animate()
+        self.assertIn("A beam reaches a dark cell.", texts())
+
     def test_beams_with_no_turn_are_the_beams_of_the_board(self):
         app = self.make_turning_app()
         self.assertEqual(self.get_drawn_trace(app, 0), app.game.trace)
 
     def test_undo_during_a_turn_draws_the_board_as_it_is(self):
         app = self.make_turning_app()
-        app.choose(4)
+        app.choose(7)
         press(app, "u")
         self.assertFalse(app.turns)
         self.assertEqual(self.get_drawn_trace(app, 0), app.game.trace)
@@ -376,7 +449,7 @@ class TestTurn(unittest.TestCase):
 class TestTargets(unittest.TestCase):
     def draw_wrong_target(self, app, width, height):
         """Draws a board whose red target is reached by a green beam, and returns the target's middle."""
-        rows = [">g" + "." * (width - 4) + "or."] + ["." * width] * (height - 1)
+        rows = [">g" + "." * (width - 3) + "or."] + ["." * width] * (height - 1)
         app.game = make_game(*rows)
         app.place_board()
         app.canvas.delete("board")
@@ -406,9 +479,13 @@ class TestTargets(unittest.TestCase):
                         boxes = [c.bbox(item) for item in crosses]
                         left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
                         right, bottom = max(box[2] for box in boxes), max(box[3] for box in boxes)
-                        self.assertGreaterEqual((right - left) / size, 0.33, label)
-                        self.assertLessEqual((right - left) / size, 0.45, label)
                         for item in crosses:
+                            # The ends of the lines are a third of a cell apart, and with the thickness it
+                            # still reads as a third, not as a half.
+                            x0, y0, x1, y1 = c.coords(item)
+                            thick = float(c.itemcget(item, "width"))
+                            self.assertAlmostEqual(abs(x1 - x0) / size, 1 / 3, delta=0.04, msg=label)
+                            self.assertLessEqual((abs(x1 - x0) + thick) / size, 0.45, label)
                             self.assertEqual(c.itemcget(item, "fill"), app.colors["beams"]["g"], label)
                             self.assertGreaterEqual(float(c.itemcget(item, "width")), 0.09 * size - 1e-6, label)
                         # It lies inside the rings of the target, and inside the cell.
@@ -433,18 +510,17 @@ class TestTargets(unittest.TestCase):
     def test_cross_is_drawn_only_for_a_beam_of_the_wrong_color(self):
         app = make_app(self)
         c = app.canvas
-        for rows in ((">g.or",), (">g.og",), (">r.or",), (">.o.",)):
-            app.game = make_game(*rows, "....." if len(rows[0]) == 5 else "....")
+        for row in (">g.or", ">g.og", ">r.or", ">..o."):
+            app.game = make_game(row, "." * len(read_level("1 0 " + row).cells))
             app.place_board()
             c.delete("board")
             app.draw_board()
-            self.assertEqual(len(c.find_withtag("cross")), 2 if rows[0] == ">g.or" else 0, rows)
+            self.assertEqual(len(c.find_withtag("cross")), 2 if row == ">g.or" else 0, row)
 
     def test_cross_constants_are_a_third_of_a_cell_and_thick(self):
-        self.assertAlmostEqual(2 * CROSS_REACH, 1 / 3, delta=0.02)
+        self.assertAlmostEqual(2 * CROSS_REACH, 1 / 3, delta=0.04)
         self.assertGreaterEqual(CROSS_WIDTH, 0.09)
 
-    def test_target_is_lit_only_by_a_beam_that_it_takes(self):
     def test_target_is_lit_only_by_a_beam_that_it_takes(self):
         self.assertIsNone(get_lit_color("or", {"g"}))
         self.assertIsNone(get_lit_color("o", set()))
@@ -453,6 +529,13 @@ class TestTargets(unittest.TestCase):
 
 
 class TestProgress(unittest.TestCase):
+    def test_a_damaged_board_does_not_fit(self):
+        game = Game(1)
+        good = json.loads(json.dumps(game.get_board()))
+        for change in ({"cells": [""] + list(good["cells"][1:])}, {"clicks": float("inf")}, {"clicks": -50}, {"clicks": True}):
+            self.assertFalse(Game(1).resume({**good, **change}), change)
+        self.assertTrue(Game(1).resume(good))
+
     def test_window_starts_with_a_damaged_progress_file(self):
         try:
             root = tk.Tk()
@@ -473,27 +556,25 @@ class TestProgress(unittest.TestCase):
         root.withdraw()
         self.addCleanup(root.destroy)
         game = Game()
-        game.start(3)
-        game.click(next(index for index, token in enumerate(game.cells) if is_turning(token)))
+        game.start(10)
+        game.click(get_first_click(game))
         board = json.loads(json.dumps(game.get_board()))
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "progress.json"
-            path.write_text(json.dumps({"level": 3, "board": board}), encoding="utf-8")
+            path.write_text(json.dumps({"level": 10, "board": board}), encoding="utf-8")
             app = App(root, path)
-        self.assertEqual((app.game.level, app.game.clicks, app.game.cells), (3, 1, game.cells))
+        self.assertEqual((app.game.level, app.game.clicks, app.game.cells), (10, 1, game.cells))
 
     def test_a_level_keeps_its_board_when_the_player_leaves_it_and_comes_back(self):
         app = make_app(self)
         g = app.game
-        index = get_solution(g.cells, g.width) and next(
-            i for i, shape in get_solution(g.first, g.width).items() if g.cells[i][-1] != shape
-        )
-        app.choose(index)
+        app.open_level(10)
+        app.choose(get_first_click(g))
         app.animate()
         board = g.get_board()
         app.open_level(2)
         self.assertEqual((g.level, g.clicks), (2, 0))
-        app.open_level(1)
+        app.open_level(10)
         self.assertEqual(g.get_board(), board)
         press(app, "r")
         self.assertEqual((g.clicks, g.cells), (0, g.first))

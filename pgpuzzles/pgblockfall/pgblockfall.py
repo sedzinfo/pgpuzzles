@@ -35,6 +35,9 @@ KICKS = [(0, 0), (-1, 0), (1, 0), (-2, 0), (2, 0), (0, -1)]
 LOCK_DELAY = 500
 MAX_RESETS = 15
 
+# A best score above this in the file is ignored: it would not fit in the score card.
+MAX_BEST = 10 ** 9
+
 # What the game keeps between games: the best score, the theme and the landing guide.
 PROGRESS_FILE = Path.home() / ".blockfall.json"
 
@@ -50,7 +53,6 @@ FLASH_MS = 30
 THEMES = {
     "dark": {
         **BASE_THEMES["dark"],
-        "frame": "#4f5870",
         "well": "#0b0d12",
         "grid": "#191c25",
         "flash": "#fae2a0",
@@ -66,7 +68,6 @@ THEMES = {
     },
     "light": {
         **BASE_THEMES["light"],
-        "frame": "#8590a6",
         "well": "#ffffff",
         "grid": "#edf0f5",
         "flash": "#f4a37c",
@@ -82,6 +83,7 @@ THEMES = {
     },
 }
 
+# The rows of the Controls card. window.py adds the rows of T and Esc after them.
 CONTROLS = [
     (["←", "→"], "Move"),
     (["↑", "X"], "Turn right"),
@@ -91,9 +93,7 @@ CONTROLS = [
     (["C"], "Hold"),
     (["P"], "Pause"),
     (["G"], "Landing guide"),
-    (["T"], "Theme"),
     (["R"], "Restart"),
-    (["Esc"], "Quit"),
 ]
 ARROWS = ("←", "→", "↑", "↓")
 
@@ -314,7 +314,8 @@ class App(Window):
         super().__init__(root, progress_file)
         self.game = Game()
         best = self.progress.get("best")
-        self.best = best if type(best) is int and best > 0 else 0
+        self.best = best if type(best) is int and 0 < best <= MAX_BEST else 0
+        self.saved_best = self.best
         self.after_id = None
         self.lock_id = None
         self.flash = None
@@ -323,6 +324,7 @@ class App(Window):
         self.show_guide = self.progress.get("guide") is True
         self.open_window(2 * (PAD + self.SIDE + GAP + FRAME) + COLS * CELL, DESIGN_HEIGHT)
         self.canvas.tag_bind("switch", "<Button-1>", lambda event: self.toggle_theme())
+        self.root.bind("<Destroy>", lambda event: self.save_best() if event.widget is self.root else None, add="+")
         self.canvas.tag_bind("switch", "<Enter>", lambda event: self.canvas.configure(cursor="hand2"))
         self.canvas.tag_bind("switch", "<Leave>", lambda event: self.canvas.configure(cursor=""))
         root.bind("<Key>", self.on_key)
@@ -404,9 +406,17 @@ class App(Window):
         self.schedule_lock()
 
     def keep_best(self):
-        """Keeps the score as the best one if it beats the best so far."""
+        """Keeps the score as the best one if it beats the best so far. The file is written
+        when the game ends, not at every point."""
         if self.game.score > self.best:
             self.best = self.game.score
+        if self.game.over:
+            self.save_best()
+
+    def save_best(self):
+        """Writes the best score to the file if it has changed."""
+        if self.best != self.saved_best:
+            self.saved_best = self.best
             self.remember(best=self.best)
 
     def on_key(self, event):
@@ -420,6 +430,7 @@ class App(Window):
             self.draw()
             return
         if key == "r":
+            self.save_best()
             self.stop_flash()
             g.reset()
             self.draw()

@@ -2,17 +2,18 @@
 `python -m unittest pgpuzzles.pgnonogram.test_pgnonogram` in the top folder of the repository."""
 
 import json
-import sys
 import tempfile
+import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
+from pgpuzzles.helpers import load_progress
 from pgpuzzles.pgnonogram.make_levels import PICTURES, compute_difficulty, make_level, write_level
 from pgpuzzles.pgnonogram.pgnonogram import (
     TIPS, App, BOARD_HEIGHT, BOARD_WIDTH, CELL_SMALLEST, FILLED, LEVELS_FILE, MARGIN, MARKED, STRIP, UNKNOWN, Game, Hint, Level,
-    fit_board, get_clues, get_columns, get_key, load_progress, mix_color, read_level, read_levels, solve_grid,
-    solve_line,
+    count_decided, fit_board, get_clues, get_columns, read_level, read_levels, solve_grid, solve_line,
 )
 
 LEVELS = read_levels()
@@ -286,6 +287,29 @@ class TestHints(unittest.TestCase):
         self.assertEqual(game.grid, ("#...", "...."))
         self.assertEqual(game.hints, 1)
 
+    def test_hint_picks_the_line_that_decides_the_most(self):
+        # Row 0 decides one cell, column 2 decides five, and the empty column 4 decides five too.
+        game = make_game(".###. #.#.. #.#.. #.#.. #.#..")
+        self.assertEqual(game.hint(), Hint(0, 2, FILLED, ("column", 2)))
+
+    def test_hint_prefers_rows_to_columns_and_lower_lines_to_higher_ones(self):
+        game = make_game("#.... #.... #.... #.... #####")
+        self.assertEqual(game.hint(), Hint(4, 0, FILLED, ("row", 4)))
+        game = make_game("##### ..... #...# ..... .....")
+        self.assertEqual(game.hint(), Hint(0, 0, FILLED, ("row", 0)))
+
+    def test_hint_line_decides_at_least_as_much_as_any_other_in_every_level(self):
+        for level in LEVELS:
+            game = Game(levels=[level])
+            counts = {}
+            for kind, count, clues in (("row", game.rows, game.row_clues), ("column", game.columns, game.column_clues)):
+                for index in range(count):
+                    line = game.get_line(kind, index)
+                    counts[kind, index] = count_decided(line, solve_line(clues[index], line))
+            hint = game.hint()
+            self.assertEqual(counts[hint.line], max(counts.values()), level.name)
+            self.assertEqual(hint.line, next(line for line, count in counts.items() if count == max(counts.values())))
+
     def test_every_hint_is_right_and_leads_to_the_end(self):
         game = make_game("..#.. .###. ##### ..#.. .#.#.")
         for _ in range(25):
@@ -396,8 +420,10 @@ class TestLevels(unittest.TestCase):
         for level in LEVELS:
             game = Game(levels=[level])
             for _ in range(len(level.picture) * len(level.picture[0])):
-                if game.hint() is None:
+                hint = game.hint()
+                if hint is None:
                     break
+                self.assertEqual(hint.value == FILLED, level.picture[hint.row][hint.column] == FILLED, level.name)
             self.assertTrue(game.won, level.name)
 
     def test_the_numbers_fit_the_board_with_readable_cells(self):
@@ -412,56 +438,39 @@ class TestLevels(unittest.TestCase):
             self.assertGreaterEqual(fit.font, 11, level.name)
 
 
-class TestShapes(unittest.TestCase):
-    def test_mix_color(self):
-        self.assertEqual(mix_color("#000000", "#ffffff", 0), "#000000")
-        self.assertEqual(mix_color("#000000", "#ffffff", 1), "#ffffff")
-
-
-class TestKeys(unittest.TestCase):
-    def test_keys_are_named_in_lowercase(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Left", keycode=37)), "left")
-        self.assertEqual(get_key(SimpleNamespace(keysym="U", keycode=85)), "u")
-
-    @unittest.skipUnless(sys.platform == "win32", "only Windows numbers the letter keys by their Latin letters")
-    def test_letter_keys_work_with_a_greek_layout(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Greek_theta", keycode=85)), "u")
-
-
-def make_app(game):
-    """Returns an App without a window, enough to try its keys and clicks."""
-    app = object.__new__(App)
-    app.game, app.erasing, app.message, app.stroke_button = game, False, "", None
-    app.progress, app.theme, app.calls = {"stars": {"1": 3}}, "dark", []
-    app.draw_numbers = lambda: app.calls.append("numbers")
-    app.toggle_theme = lambda: app.calls.append("theme")
-    app.set_tool = lambda tool: app.calls.append("tool")
-    app.open_level = lambda level=None: app.calls.append(("open", level))
-    app.erase_progress = lambda: app.calls.append("erase")
-    app.next_level = lambda: app.calls.append("next")
-    app.tool, app.hinted = FILLED, None
-    app.save_board = app.draw = app.show_hint = lambda: app.calls.append("other")
-    app.canvas = SimpleNamespace(gettags=lambda tag: ())
-    return app
-
-
-def press(app, key):
-    app.on_key(SimpleNamespace(keysym=key, keycode=0))
-
-
 class TestErase(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.app = App(self.root, Path(self.folder.name) / "progress.json")
+        self.app.progress["stars"] = {"1": 3}
+
+    def press(self, key):
+        self.app.on_key(SimpleNamespace(keysym=key, keycode=0))
+
+    def clear_level(self):
+        while self.app.game.hint() is not None:
+            pass
+        self.app.win()
+
     def test_two_e_in_a_row_erase_also_on_a_cleared_level(self):
-        for pictures in (("#. .#",), ("#",)):
-            game = make_game(*pictures)
-            if len(pictures[0]) == 1:
-                game.paint((0, 0), (0, 0), FILLED)
-            app = make_app(game)
-            press(app, "e")
-            self.assertTrue(app.erasing)
-            self.assertEqual(app.message, TIPS["erase"])
-            self.assertNotIn("erase", app.calls)
-            press(app, "e")
-            self.assertIn("erase", app.calls)
+        for cleared in (False, True):
+            self.app.progress["stars"] = {"1": 3}
+            if cleared:
+                self.clear_level()
+            self.press("e")
+            self.assertTrue(self.app.erasing)
+            self.assertEqual(self.app.message, TIPS["erase"])
+            self.assertIn("stars", self.app.progress)
+            self.press("e")
+            self.assertNotIn("stars", self.app.progress, cleared)
+            self.assertFalse(self.app.erasing)
+            self.assertEqual(self.app.game.level, 1)
 
     def test_the_question_shows_on_a_cleared_level(self):
         # draw_numbers shows the name of the picture only when nobody is asked.
@@ -470,39 +479,106 @@ class TestErase(unittest.TestCase):
 
     def test_any_other_key_answers_no(self):
         for key in ("t", "m", "h", "u", "left", "r", "x", "space"):
-            app = make_app(make_game("#. .#"))
-            press(app, "e")
-            press(app, key)
-            self.assertFalse(app.erasing, key)
-            press(app, "e")
-            self.assertNotIn("erase", app.calls, key)
-            self.assertTrue(app.erasing, key)
+            self.press("e")
+            self.press(key)
+            self.assertFalse(self.app.erasing, key)
+            self.press("e")
+            self.assertIn("stars", self.app.progress, key)
+            self.assertTrue(self.app.erasing, key)
+            self.press("x")
+
+    def test_shift_before_e_keeps_the_question(self):
+        self.press("e")
+        self.press("Shift_L")
+        self.press("E")
+        self.assertNotIn("stars", self.app.progress)
 
     def test_a_click_answers_no(self):
         for tags in ((), ("switch",), ("tool", "fill")):
-            app = make_app(make_game("#. .#"))
-            app.canvas = SimpleNamespace(gettags=lambda tag, tags=tags: tags)
-            app.get_cell = lambda x, y: None
-            press(app, "e")
-            app.on_press(SimpleNamespace(x=0, y=0, num=1))
-            self.assertFalse(app.erasing, tags)
-            press(app, "e")
-            self.assertNotIn("erase", app.calls, tags)
+            self.press("e")
+            with mock.patch.object(self.app.canvas, "gettags", return_value=tags):
+                self.app.on_press(SimpleNamespace(x=0, y=0, num=1))
+            self.assertFalse(self.app.erasing, tags)
+            self.press("e")
+            self.assertIn("stars", self.app.progress, tags)
+            self.press("x")
+
+
+class TestWindow(unittest.TestCase):
+    def test_a_move_stays_when_the_player_leaves_the_level_and_comes_back(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            app = App(root, Path(folder) / "progress.json")
+            self.assertTrue(app.game.paint((0, 0), (0, 0), FILLED))
+            app.save_board()
+            grid = app.game.grid
+            app.on_key(SimpleNamespace(keysym="Right", keycode=0))
+            self.assertEqual(app.game.level, 2)
+            app.on_key(SimpleNamespace(keysym="Left", keycode=0))
+            self.assertEqual((app.game.level, app.game.grid), (1, grid))
+            app.on_key(SimpleNamespace(keysym="r", keycode=0))
+            self.assertNotEqual(app.game.grid, grid)
+            self.assertNotIn("1", app.get_boards())
+
+    def test_a_stroke_undo_and_hint_save_the_board(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            app = App(root, Path(folder) / "progress.json")
+            game = app.game
+            level = str(game.level)
+            self.assertTrue(game.begin(0, 0, FILLED))
+            app.stroke_button = 1
+            app.on_release(SimpleNamespace(num=1))
+            self.assertEqual(app.get_boards()[level], game.get_board())
+            app.on_key(SimpleNamespace(keysym="u", keycode=0))
+            self.assertEqual(app.get_boards()[level], game.get_board())
+            app.on_key(SimpleNamespace(keysym="h", keycode=0))
+            self.assertEqual(game.hints, 1)
+            self.assertEqual(app.get_boards()[level], game.get_board())
+
+    def test_keys_wait_while_a_stroke_runs(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            app = App(root, Path(folder) / "progress.json")
+            game = app.game
+            game.begin(0, 0, FILLED)
+            game.drag(0, 2)
+            grid = game.grid
+            for key in ("h", "u", "backspace", "Right"):
+                app.on_key(SimpleNamespace(keysym=key, keycode=0))
+            self.assertEqual((game.level, game.grid, game.hints, game.history), (1, grid, 0, []))
+            self.assertIsNotNone(game.stroke)
+
+    def test_an_old_file_with_one_board_is_the_board_of_its_level(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        game = Game()
+        game.start(3)
+        game.paint((0, 0), (0, 0), FILLED)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            path.write_text(json.dumps({"level": 3, "board": game.get_board()}), encoding="utf-8")
+            app = App(root, path)
+            self.assertEqual((app.game.level, app.game.grid), (3, game.grid))
+            self.assertNotIn("board", app.progress)
 
 
 class TestProgress(unittest.TestCase):
-    def test_progress_of_the_wrong_shape_is_cleaned(self):
-        cases = {
-            '{"level": "3"}': {}, '{"level": 2.5}': {}, '{"level": true}': {}, '{"level": null}': {},
-            '{"stars": [1]}': {}, '{"stars": 5}': {}, '{"stars": {"1": 3, "x": 2, "2": 9, "3": "3", "4": true}}': {"stars": {"1": 3}},
-            '{"stars": {"1": 0, "2": 1.0}}': {"stars": {}}, '{"level": 4, "theme": "light"}': {"level": 4, "theme": "light"},
-        }
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            for text, progress in cases.items():
-                path.write_text(text, encoding="utf-8")
-                self.assertEqual(load_progress(path), progress, text)
-
     def test_the_game_starts_and_wins_with_a_damaged_file(self):
         board = make_game("#. .#").get_board()
         for damaged in ({"level": "1"}, {"stars": "x"}, {"stars": [3]}, {"level": 1, "board": [1]},
@@ -519,14 +595,6 @@ class TestProgress(unittest.TestCase):
                 best = dict(progress.get("stars", {}))
                 best["1"] = max(game.stars, best.get("1", 0))
                 self.assertEqual(best["1"], 3)
-
-    def test_progress_file_that_cannot_be_read_is_ignored(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            self.assertEqual(load_progress(path), {})
-            for text, progress in (("", {}), ("[1]", {}), ('{"level": 7}', {"level": 7})):
-                path.write_text(text, encoding="utf-8")
-                self.assertEqual(load_progress(path), progress)
 
     def test_level_goes_on_from_a_saved_board(self):
         game = make_game("#.# .#. #.#")

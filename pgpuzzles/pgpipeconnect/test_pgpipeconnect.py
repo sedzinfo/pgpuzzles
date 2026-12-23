@@ -3,17 +3,17 @@
 repository."""
 
 import random
-import sys
 import tempfile
 import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from pgpuzzles.helpers import load_progress
 from pgpuzzles.pgpipeconnect.make_levels import LAST_LEVELS, SHORTEST, compute_difficulty, get_ends, make_pipes
 from pgpuzzles.pgpipeconnect.pgpipeconnect import (
-    LEVELS_FILE, PIPES, App, Game, Level, cut_pipe, find_neighbors, get_key, get_part, load_progress, mix_color,
-    read_level, read_levels, write_level,
+    LEVELS_FILE, PIPES, TIPS, App, Game, Level, cut_pipe, find_neighbors, get_part, read_level, read_levels,
+    write_level,
 )
 
 LEVELS = read_levels()
@@ -324,47 +324,8 @@ class TestDrawing(unittest.TestCase):
         self.assertEqual(get_part(points, 0.75), [(0, 0), (10, 0), (10, 5)])
         self.assertEqual(get_part(points, 1), points)
 
-    def test_mix_color(self):
-        self.assertEqual(mix_color("#000000", "#ffffff", 0), "#000000")
-        self.assertEqual(mix_color("#000000", "#ffffff", 1), "#ffffff")
-
-
-class TestKeys(unittest.TestCase):
-    def test_keys_are_named_in_lowercase(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Left", keycode=37)), "left")
-        self.assertEqual(get_key(SimpleNamespace(keysym="U", keycode=85)), "u")
-
-    @unittest.skipUnless(sys.platform == "win32", "only Windows numbers the letter keys by their Latin letters")
-    def test_letter_keys_work_with_a_greek_layout(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Greek_theta", keycode=85)), "u")
-
 
 class TestProgress(unittest.TestCase):
-    def test_progress_file_that_cannot_be_read_is_ignored(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            self.assertEqual(load_progress(path), {})
-            for text, progress in (("", {}), ("[1]", {}), ('{"level": 7}', {"level": 7})):
-                path.write_text(text, encoding="utf-8")
-                self.assertEqual(load_progress(path), progress)
-
-    def test_load_progress_drops_values_of_the_wrong_type(self):
-        cases = [
-            ('{"level": 3.0}', {}),
-            ('{"level": "3"}', {}),
-            ('{"level": true}', {}),
-            ('{"stars": []}', {}),
-            ('{"stars": "abc"}', {}),
-            ('{"stars": null}', {}),
-            ('{"level": 3, "stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "5": "2", "x": 2, "6": true, "7": 1}}',
-             {"level": 3, "stars": {"1": 3, "7": 1}}),
-        ]
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            for text, expected in cases:
-                path.write_text(text, encoding="utf-8")
-                self.assertEqual(load_progress(path), expected, text)
-
     def test_app_starts_with_a_damaged_progress_file(self):
         try:
             root = tk.Tk()
@@ -376,6 +337,43 @@ class TestProgress(unittest.TestCase):
             for text in ('{"level": 3.0, "stars": []}', '{"level": 2, "board": 5, "stars": {"1": "x"}}'):
                 path.write_text(text, encoding="utf-8")
                 App(tk.Toplevel(root), path)
+
+    def test_a_level_is_left_and_comes_back_from_its_start(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            app = App(tk.Toplevel(root), path)
+            pipe = next(iter(app.game.solution.values()))
+            for cell, handle in zip((pipe[0], *pipe), (app.on_press, *[app.on_drag] * len(pipe))):
+                x, y = app.get_place(cell)
+                handle(SimpleNamespace(x=x, y=y))
+            app.on_release(SimpleNamespace(x=x, y=y))
+            self.assertTrue(app.game.moves)
+            app.on_key(SimpleNamespace(keysym="Right", keycode=0))
+            app.on_key(SimpleNamespace(keysym="Left", keycode=0))
+            self.assertEqual((app.game.level, app.game.moves), (1, 0))
+            self.assertEqual(load_progress(path), {"level": 1})
+
+    def test_e_asks_and_a_second_e_erases_the_stars_and_opens_level_1(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            path.write_text('{"level": 2, "stars": {"1": 3}, "theme": "light"}', encoding="utf-8")
+            app = App(tk.Toplevel(root), path)
+            app.on_key(SimpleNamespace(keysym="e", keycode=0))
+            self.assertEqual((app.game.level, app.message), (2, TIPS["erase"]))
+            self.assertEqual(load_progress(path)["stars"], {"1": 3})
+            app.on_key(SimpleNamespace(keysym="e", keycode=0))
+            self.assertEqual((app.game.level, app.message), (1, TIPS["start"]))
+            self.assertEqual(load_progress(path), {"level": 1, "theme": "light"})
 
 
 if __name__ == "__main__":

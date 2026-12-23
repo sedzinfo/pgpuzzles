@@ -28,8 +28,8 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Arrow keys | slide the tile beside the gap in the direction of the arrow |
 | U or Backspace | take back a click |
 | H | mark the tile to slide next |
-| R | restart the level |
-| Page Up / Page Down | go to the level before or after this one |
+| R | restart the level at once |
+| Page Up / Page Down | go to the level before or after this one; each level keeps its tiles as you left them |
 | Space or Enter | go to the next level when this one is cleared |
 | T | switch between the light and dark theme |
 | E | erase your stars and start again from level 1 (press it twice) |
@@ -50,9 +50,11 @@ are. Asking again about the same position is free.
 The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
 Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
 
-The game saves where you are in the file `.slidetiles.json` in your home folder: the level and its
-tiles as you left them, your best stars and the theme. The next time you start it, you go on from
-there. To start again from level 1 without your stars, press E twice; the theme stays.
+The game saves where you are in the file `.slidetiles.json` in your home folder: the level, the
+tiles of every level that you left before it was cleared, your best stars and the theme. The next
+time you start it, you go on from there. R starts the level again from its first tiles. A level
+that you clear starts again when you go back to it, to play it for more stars. To start again from
+level 1 without your stars and your boards, press E twice; the theme stays.
 
 ## Windows executable
 
@@ -114,9 +116,8 @@ a window for it. Slide Tiles takes from it the way a position is a tuple with a 
 swap with, and the breadth-first search over all positions of 3 by 3. The search for larger
 boards, the hint and the game window are new. Nothing in that repository was changed.
 
-The themes and the Dark mode switch are copies of those in the other games of the author, such as
-pgliquidsort. The other helpers of the window are in [helpers.py](../helpers.py), which all the
-games of pgpuzzles share.
+The window, the themes and the Dark mode switch come from [window.py](../window.py), and the other
+helpers from [helpers.py](../helpers.py), which all the games of pgpuzzles share.
 
 ## License
 

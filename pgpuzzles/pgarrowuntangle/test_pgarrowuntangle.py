@@ -5,15 +5,17 @@ repository."""
 import functools
 import random
 import statistics
-import sys
+import tempfile
 import tkinter as tk
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 
 from pgpuzzles.pgarrowuntangle.pgarrowuntangle import (
     HARDEST_LEVEL, LIVES, STEP, TOLERANCE, App, Arrow, Game, compute_difficulty, compute_effort, count_turns,
-    generate_arrows, get_key, get_level_settings, get_path_points, mix_color,
+    generate_arrows, get_level_settings, get_path_points,
 )
+from pgpuzzles.helpers import load_progress
 
 SEEDS = range(5)
 
@@ -196,21 +198,6 @@ class TestHelpers(unittest.TestCase):
         path = [(0, 0), (1, 0), (1, 1), (1, 2)]
         self.assertEqual(get_path_points(path, 0.5, 2.5), [(0.5, 0), (1, 0), (1, 1), (1, 1.5)])
 
-    def test_mix_color(self):
-        self.assertEqual(mix_color("#000000", "#ffffff", 0), "#000000")
-        self.assertEqual(mix_color("#000000", "#ffffff", 1), "#ffffff")
-
-
-class TestKeys(unittest.TestCase):
-    def test_keys_are_named_in_lowercase(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Return", keycode=13)), "return")
-        self.assertEqual(get_key(SimpleNamespace(keysym="H", keycode=72)), "h")
-
-    @unittest.skipUnless(sys.platform == "win32", "only Windows numbers the letter keys by their Latin letters")
-    def test_letter_keys_work_with_a_greek_layout(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Greek_eta", keycode=72)), "h")
-
-
 class TestWindow(unittest.TestCase):
     def setUp(self):
         try:
@@ -218,8 +205,20 @@ class TestWindow(unittest.TestCase):
         except tk.TclError:
             self.skipTest("no display")
         self.addCleanup(self.root.destroy)
-        self.app = App(self.root, theme="light")
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / "progress.json"
+        self.path.write_text('{"theme": "light"}', encoding="utf-8")
+        self.app = App(self.root, self.path)
         self.root.update()
+
+    def clear_level(self):
+        """Taps the arrows of the level in an order in which they all leave, and lets the animations end."""
+        game = self.app.game
+        while not game.won:
+            self.app.tap(game.hint())
+            self.app.animations.clear()
+        self.app.draw()
 
     def click_switch(self):
         x0, y0, x1, y1 = self.app.switch_box
@@ -238,6 +237,50 @@ class TestWindow(unittest.TestCase):
         self.click_switch()
         self.assertEqual(self.app.theme, "light")
         self.assertEqual(self.app.game.lives, 0)
+
+    def test_level_and_theme_are_kept_and_read_again(self):
+        self.assertEqual(self.app.game.level, 1)
+        self.clear_level()
+        self.app.next_level()
+        self.click_switch()
+        self.assertEqual(load_progress(self.path), {"level": 2, "theme": "dark"})
+        other = App(tk.Toplevel(self.root), self.path)
+        self.assertEqual((other.game.level, other.theme), (2, "dark"))
+
+    def test_restart_and_a_lost_level_keep_the_level_reached(self):
+        self.clear_level()
+        self.app.next_level()
+        self.app.restart()
+        self.assertEqual(load_progress(self.path)["level"], 2)
+
+    def test_start_at_the_saved_level_gives_the_level_as_the_game_makes_it(self):
+        game = Game()
+        for _ in range(2):
+            while not game.won:
+                game.tap(game.hint())
+            game.next_level()
+        self.path.write_text('{"level": 3}', encoding="utf-8")
+        app = App(tk.Toplevel(self.root), self.path)
+        self.assertEqual(app.game.level, 3)
+        self.assertEqual(app.game.size, game.size)
+        self.assertEqual(app.game.lives, LIVES)
+        self.assertEqual(
+            {index: arrow.cells for index, arrow in app.game.arrows.items()},
+            {index: arrow.cells for index, arrow in game.arrows.items()},
+        )
+
+    def test_a_damaged_file_starts_at_level_1(self):
+        for text in ("", "[1]", "{", '{"level": 0}', '{"level": -4}', '{"level": 2.5}', '{"level": "3"}',
+                     '{"level": true}', '{"level": null, "theme": 5}'):
+            self.path.write_text(text, encoding="utf-8")
+            app = App(tk.Toplevel(self.root), self.path)
+            self.assertEqual(app.game.level, 1, text)
+            self.assertIn(app.theme, ("dark", "light"), text)
+
+    def test_nothing_is_saved_without_a_file(self):
+        app = App(tk.Toplevel(self.root))
+        app.toggle_theme()
+        self.assertEqual(app.progress, {"theme": app.theme})
 
 
 if __name__ == "__main__":

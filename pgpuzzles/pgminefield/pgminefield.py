@@ -2,7 +2,8 @@
 
 Mines hide under some cells of a grid. Click a cell to open it: it shows how many of the 8 cells
 around it hold a mine, and a 0 opens the cells around it too. Right click, or F with the mouse
-over a cell, puts a flag where you are sure of a mine. A level is cleared when every cell without
+over a cell, puts a flag where you are sure of a mine. A click on an open number that has as many
+flags as its number opens the cells around it that are left. A level is cleared when every cell without
 a mine is open. Every level can be solved by logic alone, from the opening it starts with.
 
 Run it with `python -m pgpuzzles.pgminefield` in the top folder of the repository. It needs only the
@@ -12,6 +13,7 @@ it plays by itself for a few seconds and closes, as the build workflow runs it.
 
 import functools
 import math
+import sys
 import time
 import tkinter as tk
 from collections import Counter, defaultdict, namedtuple
@@ -52,8 +54,6 @@ FRAME_MS = 15
 THEMES = {
     "dark": {
         **BASE_THEMES["dark"],
-        "frame": "#4f5870",
-        "board": "#0f1118",
         "error": "#ff5d73",
         "tile": "#3b4a86",
         "tile_edge": "#252f5c",
@@ -68,8 +68,6 @@ THEMES = {
     },
     "light": {
         **BASE_THEMES["light"],
-        "frame": "#8590a6",
-        "board": "#ffffff",
         "error": "#d6204a",
         "tile": "#9fb2ee",
         "tile_edge": "#7d92d8",
@@ -92,15 +90,13 @@ TIPS = {
     "erase": ERASE_TIP,
 }
 
+# The rows of the Controls card. window.py adds the rows of T, E and Esc after them.
 CONTROLS = [
-    (["Click"], "Open"),
+    (["Click"], "Open, or chord"),
     (["F"], "Flag, or right click"),
     (["H"], "Hint"),
     (["R"], "Restart level"),
     (["←", "→"], "Other level"),
-    (["T"], "Theme"),
-    (["E"], "Erase progress"),
-    (["Esc"], "Quit"),
 ]
 
 # A level: the cells in rows of the given width, the numbers of the cells with a mine, the cell where
@@ -514,6 +510,23 @@ class Game:
             self.flags = set(self.mines) - set(self.hits)
         return SimpleNamespace(cell=cell, opened=area, hit=False)
 
+    def chord(self, cell):
+        """Opens the closed cells around an open number that has all its mines marked.
+
+        A mine is marked by a flag or by being hit. When the marked cells around the number are as many
+        as the number, each of its other closed cells opens as a click on it would, so a wrong flag means
+        a mine is hit. Returns what each opening gave, in order. It is empty when nothing opens.
+        """
+        if self.won or self.lost or cell not in self.opened:
+            return []
+        around = self.neighbors[cell]
+        marked = self.flags | set(self.hits)
+        if sum(place in marked for place in around) != self.numbers[cell]:
+            return []
+        # An earlier opening can have opened a later cell with its cascade: open() leaves it out.
+        results = [self.open(place) for place in around]
+        return [result for result in results if result is not None]
+
     def flag(self, cell):
         """Puts a flag on a closed cell, or takes it off. Returns whether it has one now, or None."""
         if self.won or self.lost or cell in self.opened or cell in self.hits:
@@ -583,13 +596,18 @@ class App(GameWindow):
         self.animation_id = None
         self.open_window(*self.get_design_size(BOARD_WIDTH, BOARD_HEIGHT))
         self.canvas.bind("<Button-1>", self.on_click)
-        for button in ("<Button-3>", "<Button-2>", "<Control-Button-1>"):
-            self.canvas.bind(button, self.on_flag)
+        self.bind_mouse(sys.platform == "darwin")
         self.canvas.bind("<Motion>", self.on_move)
         self.canvas.bind("<Leave>", self.on_leave)
         root.bind("<Key>", self.on_key)
         self.reset_board()
         self.apply_theme()
+
+    def bind_mouse(self, mac):
+        """Binds the buttons that flag and chord. Button 2 is the right button on a Mac, else the middle one."""
+        self.canvas.bind("<Button-3>", self.on_flag)
+        self.canvas.bind("<Control-Button-1>", self.on_flag)
+        self.canvas.bind("<Button-2>", self.on_flag if mac else self.on_chord)
 
     def make_layout(self):
         """Works out the size of the window and where each part goes."""
@@ -659,8 +677,20 @@ class App(GameWindow):
             self.open_level()
         else:
             cell = self.get_cell(event.x, event.y)
-            if cell is not None:
+            if cell is None:
+                return
+            # A click on an open number opens the cells around it, if it has its flags.
+            if cell in g.opened:
+                self.chord_cell(cell)
+            else:
                 self.open_cell(cell)
+
+    def on_chord(self, event):
+        """The middle button: opens around an open number that has its flags, as a click on it does."""
+        self.cancel_erase()
+        cell = self.get_cell(event.x, event.y)
+        if cell is not None and not self.game.won and not self.game.lost:
+            self.chord_cell(cell)
 
     def on_flag(self, event):
         self.cancel_erase()
@@ -709,18 +739,35 @@ class App(GameWindow):
             return
         flags = set(g.flags)
         result = g.open(cell)
-        if result is None:
-            return
+        if result is not None:
+            self.show_results(flags, [result])
+
+    def chord_cell(self, cell):
+        """Opens the cells around an open number that has its flags, and starts the animation."""
+        flags = set(self.game.flags)
+        results = self.game.chord(cell)
+        if results:
+            self.show_results(flags, results)
+
+    def show_results(self, flags, results):
+        """Shows what opening cells gave: the cells pop, the mines hit blow up, and the level may end.
+
+        flags are the flags that the level had before.
+        """
+        g = self.game
         now = time.perf_counter()
         self.hint = None
         self.message = ""
-        row, col = divmod(cell, g.width)
-        for place in result.opened:
-            distance = max(abs(place // g.width - row), abs(place % g.width - col))
-            self.events["pop", place] = now + min(0.5, RIPPLE * distance)
-        if result.hit:
-            self.events["boom", cell] = now
-            self.message = TIPS["hit"] if not g.lost else ""
+        opened = set()
+        for result in results:
+            row, col = divmod(result.cell, g.width)
+            for place in result.opened:
+                distance = max(abs(place // g.width - row), abs(place % g.width - col))
+                self.events["pop", place] = now + min(0.5, RIPPLE * distance)
+            opened.update(result.opened, {result.cell})
+            if result.hit:
+                self.events["boom", result.cell] = now
+                self.message = TIPS["hit"] if not g.lost else ""
         # A cleared level flags the mines that are left: they go up as a flag does.
         added = g.flags - flags
         for place in added:
@@ -728,7 +775,7 @@ class App(GameWindow):
         self.save_board()
         if g.won:
             self.remember_stars()
-        self.redraw(set(result.opened) | {cell} | added | self.get_marked())
+        self.redraw(opened | added | self.get_marked())
         self.draw_numbers()
         self.animate()
 

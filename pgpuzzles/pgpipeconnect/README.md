@@ -32,6 +32,7 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Space or Enter | go to the next level when this one is cleared |
 | L | write a letter on each dot, if some colors are hard to tell apart |
 | T | switch between the light and dark theme |
+| E | erase your stars and start again from level 1 (press it twice) |
 | Esc | quit |
 
 You can draw through other pipes: they are cut there. If you turn back before you let go, they
@@ -46,7 +47,8 @@ The game starts in the theme Windows uses for apps, and in the dark theme on oth
 Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
 
 The game remembers the level, your best stars, the theme and the letters in the file
-`.pipeconnect.json` in your home folder. Delete that file to start from the beginning.
+`.pipeconnect.json` in your home folder. To start again from level 1 without your stars, press E
+twice; the theme and the letters stay.
 
 ## Windows executable
 

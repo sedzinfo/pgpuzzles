@@ -55,8 +55,6 @@ FRAME_MS = 15
 THEMES = {
     "dark": {
         **BASE_THEMES["dark"],
-        "frame": "#4f5870",
-        "board": "#0f1118",
         "glass": "#1a1e29",
         "rim": "#8f98b0",
         "shine": "#333a4c",
@@ -70,8 +68,6 @@ THEMES = {
     },
     "light": {
         **BASE_THEMES["light"],
-        "frame": "#8590a6",
-        "board": "#ffffff",
         "glass": "#f0f3f8",
         "rim": "#79839a",
         "shine": "#ffffff",
@@ -112,6 +108,7 @@ TIPS = {
     "erase": ERASE_TIP,
 }
 
+# The rows of the Controls card. window.py adds the rows of T, E and Esc after them.
 CONTROLS = [
     (["Click"], "Pour"),
     (["U"], "Undo"),
@@ -119,9 +116,6 @@ CONTROLS = [
     (["R"], "Restart level"),
     (["←", "→"], "Other level"),
     (["L"], "Letters"),
-    (["T"], "Theme"),
-    (["E"], "Erase progress"),
-    (["Esc"], "Quit"),
 ]
 
 # What keeps a tube closed. A "wrap" opens when one of its keys, a color, is finished, and "vines"

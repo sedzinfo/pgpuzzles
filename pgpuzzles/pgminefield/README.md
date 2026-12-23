@@ -29,8 +29,9 @@ Run it in the top folder of the repository, or start the game from the launcher 
 
 | Key | Action |
 |---|---|
-| Click | open a cell |
+| Click | open a cell, or open the cells around an open number that has its flags (chord) |
 | Right click, or F with the mouse over a cell | put a flag on a cell, or take it off |
+| Middle click (not on a Mac) | chord, as a click on an open number does |
 | H | mark a cell that logic proves safe or a mine now, and the numbers that prove it |
 | R | restart the level |
 | Left / Right | go to the level before or after this one |
@@ -41,6 +42,12 @@ Run it in the top folder of the repository, or start the game from the launcher 
 
 A cell with a flag can't be opened: take the flag off first. Flags are for you only. The game
 doesn't check them, and the hint doesn't trust them.
+
+**Chording.** When an open number has as many flags around it as its number says, click the number
+(or press the middle button) to open all its other closed cells at once, as if you clicked each one.
+A mine you hit counts as marked, like a flag. If a flag is wrong, a mine is hit, with the usual cost
+of a life and a star. A click on a number that has too few or too many flags does nothing. On a Mac
+the second and third buttons both flag, so click the number to chord.
 
 **Mines.** A mine you open costs a life, and it stays shown on the grid. You have three lives. When
 they are gone, the level starts again. There is no undo: opening a cell can't be taken back, and

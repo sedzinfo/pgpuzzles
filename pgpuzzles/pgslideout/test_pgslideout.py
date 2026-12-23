@@ -13,8 +13,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from pgpuzzles.pgslideout.pgslideout import (
-    LEVELS_FILE, TIPS, App, STAR_LIMITS, Block, Game, find_range, get_cells, get_key, is_valid, load_progress, mix_color,
-    read_board, read_level, read_levels, solve,
+    LEVELS_FILE, TIPS, App, STAR_LIMITS, Block, Game, find_range, get_cells, is_valid, read_board, read_level, read_levels,
+    solve,
 )
 from pgpuzzles.pgslideout.make_levels import MOST_POSITIONS, MOST_TIMES, get_block_set, write_board
 
@@ -318,23 +318,6 @@ class TestProgress(unittest.TestCase):
         saved["positions"] = [0] * len(saved["positions"])
         self.assertFalse(game.resume(saved))
 
-    def test_load_progress_drops_values_of_the_wrong_type(self):
-        cases = [
-            ('{"level": 3.0}', {}),
-            ('{"level": "3"}', {}),
-            ('{"level": true}', {}),
-            ('{"stars": []}', {}),
-            ('{"stars": "abc"}', {}),
-            ('{"stars": null}', {}),
-            ('{"level": 3, "stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "5": "2", "x": 2, "6": true, "7": 1}}',
-             {"level": 3, "stars": {"1": 3, "7": 1}}),
-        ]
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            for text, expected in cases:
-                path.write_text(text, encoding="utf-8")
-                self.assertEqual(load_progress(path), expected, text)
-
     def test_app_starts_with_a_damaged_progress_file(self):
         try:
             root = tk.Tk()
@@ -347,16 +330,41 @@ class TestProgress(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
                 App(tk.Toplevel(root), path)
 
-    def test_load_progress_survives_bad_files(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            self.assertEqual(load_progress(path), {})
-            path.write_text("not json", encoding="utf-8")
-            self.assertEqual(load_progress(path), {})
-            path.write_text("[1, 2]", encoding="utf-8")
-            self.assertEqual(load_progress(path), {})
-            path.write_text('{"level": 3}', encoding="utf-8")
-            self.assertEqual(load_progress(path), {"level": 3})
+
+class TestBoards(unittest.TestCase):
+    """The rules of the saved boards are tested in test_window.py: here a real game saves and resumes."""
+
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / "progress.json"
+
+    def test_each_level_keeps_its_own_board_in_the_file(self):
+        app = App(self.root, self.path)
+        app.slide(*app.game.hint())
+        app.open_level(2)
+        app.open_level(1)
+        self.assertEqual(app.game.moves, 1)
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["level"], 1)
+        self.assertEqual(list(saved["boards"]), ["1"])
+        self.assertNotIn("board", saved)
+        other = App(tk.Toplevel(self.root), self.path)
+        self.assertEqual((other.game.level, other.game.moves), (1, 1))
+        other.on_key(SimpleNamespace(keysym="r", keycode=0))
+        self.assertEqual(other.game.moves, 0)
+
+    def test_a_file_with_the_old_single_board_is_still_read(self):
+        game = Game(3, LEVELS)
+        game.slide(*game.hint())
+        self.path.write_text(json.dumps({"level": 3, "board": game.get_board()}), encoding="utf-8")
+        app = App(self.root, self.path)
+        self.assertEqual((app.game.level, app.game.moves), (3, 1))
 
 
 class TestErase(unittest.TestCase):
@@ -474,16 +482,6 @@ class TestExit(unittest.TestCase):
         canvas, right = app.canvas, app.card_box[2]
         outside = [item for item in canvas.find_withtag("blocks") if canvas.bbox(item)[2] > right]
         self.assertEqual(outside, [])
-
-
-class TestHelpers(unittest.TestCase):
-    def test_mix_color(self):
-        self.assertEqual(mix_color("#000000", "#ffffff", 0.5), "#808080")
-        self.assertEqual(mix_color("#102030", "#ffffff", 0), "#102030")
-
-    def test_get_key_uses_the_keysym_off_windows(self):
-        event = SimpleNamespace(keysym="U", keycode=85)
-        self.assertEqual(get_key(event), "u")
 
 
 if __name__ == "__main__":

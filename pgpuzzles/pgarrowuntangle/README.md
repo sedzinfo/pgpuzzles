@@ -35,8 +35,12 @@ Run it in the top folder of the repository, or start the game from the launcher 
 Every level can be solved, and the same level always has the same arrows. A blocked arrow turns
 red and moves up to the arrow in its way, which turns red too.
 
-The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
-Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
+The game keeps the level you reached and the theme in the file `.arrowuntangle.json` in your home
+folder, and goes on from that level the next time (with all three lives; R restarts a level, and
+a level always has the same arrows). Delete the file to start again from level 1.
+
+The first time, the game starts in the theme Windows uses for apps, and in the dark theme on other
+systems. Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
 
 ## Windows executable
 

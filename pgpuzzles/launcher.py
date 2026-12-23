@@ -3,7 +3,8 @@
 Click a card, or choose one with the arrow keys and press Enter, and the game opens in a window of its
 own. Each game runs as a program of its own, so the launcher stays open. A game that is open already
 does not open a second time, because two copies would save over each other's progress. The cards show
-the level and the stars of each game that saves them in your home folder.
+how far each game is that saves it in your home folder: the level and the stars, the level of a game
+without a last level, or the best score.
 
 Run it with `python -m pgpuzzles` in the top folder of the repository. `python -m pgpuzzles pgbridges`
 starts one game without the launcher, which is how the launcher starts them. With `--smoke-test` it
@@ -11,20 +12,14 @@ moves over the cards, starts a game that plays by itself, waits for it to close,
 build workflow runs it.
 """
 
-import json
 import os
 import subprocess
 import sys
-import tkinter as tk
-import tkinter.font as tkfont
 from collections import namedtuple
 from pathlib import Path
 from types import SimpleNamespace
 
-from pgpuzzles.helpers import (
-    create_round_rect, create_star, enable_dpi_awareness, get_key, get_monitor, get_system_theme,
-    load_progress, pick_font_family, set_title_bar,
-)
+from pgpuzzles.helpers import create_star, get_key, load_progress
 from pgpuzzles.pgarrowuntangle import pgarrowuntangle
 from pgpuzzles.pgblockfall import pgblockfall
 from pgpuzzles.pgbridges import pgbridges
@@ -35,11 +30,15 @@ from pgpuzzles.pgnonogram import pgnonogram
 from pgpuzzles.pgpipeconnect import pgpipeconnect
 from pgpuzzles.pgslideout import pgslideout
 from pgpuzzles.pgslidetiles import pgslidetiles
+from pgpuzzles.window import GAP, PAD, Window, catch_errors, run_game
 
 PROGRESS_FILE = Path.home() / ".pgpuzzles.json"
 
 # The name of a game is its folder; the title is the title of its window.
 Game = namedtuple("Game", "name title line module")
+
+# How far a game is: its level, the stars of all its levels and its best score. None is what it doesn't keep.
+Place = namedtuple("Place", "level stars best")
 
 GAMES = [
     Game("pgarrowuntangle", "Arrow Untangle", "Slide every arrow off the board.", pgarrowuntangle),
@@ -61,45 +60,12 @@ ROWS = -(-len(GAMES) // COLUMNS)
 CARD_WIDTH = 440
 CARD_HEIGHT = 96
 CARD_GAP = 14
-PAD = 22
-GAP = 20
-SIDE = 230
 GRID_WIDTH = COLUMNS * CARD_WIDTH + (COLUMNS - 1) * CARD_GAP
 GRID_HEIGHT = ROWS * CARD_HEIGHT + (ROWS - 1) * CARD_GAP
 DESIGN_HEIGHT = 2 * PAD + GRID_HEIGHT
 
 # How often the launcher looks whether the games it started are still open, in milliseconds.
 CHECK_MS = 1000
-
-# The colors of most of the games, so that the launcher looks like them.
-THEMES = {
-    "dark": {
-        "page": "#1b1e28",
-        "card": "#252a36",
-        "shadow": "#13151c",
-        "line": "#323848",
-        "keycap": "#343a49",
-        "keyedge": "#1e222c",
-        "track": "#3a4052",
-        "knob": "#1b1e28",
-        "text": "#eceef4",
-        "muted": "#8a91a6",
-        "accent": "#f5c542",
-    },
-    "light": {
-        "page": "#dfe3ec",
-        "card": "#f7f8fb",
-        "shadow": "#c6ccd9",
-        "line": "#e3e6ee",
-        "keycap": "#e4e8f0",
-        "keyedge": "#c9cfdb",
-        "track": "#c3c9d6",
-        "knob": "#ffffff",
-        "text": "#1c2030",
-        "muted": "#5f677c",
-        "accent": "#d9480f",
-    },
-}
 
 TIPS = {
     "choose": "Click a game to play it, or choose one with the arrow keys and press Enter.",
@@ -108,12 +74,11 @@ TIPS = {
     "failed": "{} could not start: {}",
 }
 
+# The rows of the Controls card. window.py adds the rows of T and Esc after them.
 CONTROLS = [
     (["Click"], "Play"),
     (["←", "↑", "↓", "→"], "Choose"),
     (["Enter"], "Play"),
-    (["T"], "Theme"),
-    (["Esc"], "Quit"),
 ]
 
 
@@ -154,31 +119,44 @@ def get_folder():
     return Path(__file__).resolve().parent.parent
 
 
-def get_progress(game, levels):
-    """Returns the level a game is at and the stars it has, as the game saved them, or None.
+def is_count(value):
+    """Tells whether a value is a whole number above 0 (a True or a False is not one)."""
+    return type(value) is int and value > 0
 
-    levels is how many levels the game has. Games that keep no progress, and games that have not been
-    played yet, give None.
+
+def get_progress(game, levels):
+    """Returns how far a game is, as the game saved it, or None.
+
+    The answer is a Place: the level, the stars and the best score, and None for what the game does
+    not keep. levels is how many levels the game has, or 0 if it has no fixed number: then any level
+    above 0 is fine, and there are no stars. A game that keeps no progress, a game that has not been
+    played yet, and a file that can't be read, give None.
     """
     path = getattr(game.module, "PROGRESS_FILE", None)
     if path is None:
         return None
     progress = load_progress(path)
     level = progress.get("level")
-    if level not in range(1, levels + 1):
+    if not (level in range(1, levels + 1) if levels else is_count(level)):
+        level = None
+    stars = sum(progress.get("stars", {}).values()) if level is not None and levels else None
+    best = progress.get("best")
+    if not is_count(best):
+        best = None
+    if level is None and best is None:
         return None
-    return level, sum(progress.get("stars", {}).values())
+    return Place(level, stars, best)
 
 
-class App:
+class App(Window):
     """The window: draws a card for each game and starts the game that is chosen."""
 
+    TITLE = "Puzzles"
+    SIDE = 230
+    FONTS = {"name": (20, "bold")}
+
     def __init__(self, root, progress_file=None):
-        self.root = root
-        self.progress_file = progress_file
-        self.progress = load_progress(progress_file) if progress_file else {}
-        theme = self.progress.get("theme")
-        self.theme = theme if theme in THEMES else get_system_theme()
+        super().__init__(root, progress_file)
         self.smoke_test = False
         # The games this launcher started, by name, and how those that closed ended.
         self.running = {}
@@ -190,25 +168,7 @@ class App:
             game.name: len(game.module.read_levels()) for game in GAMES if hasattr(game.module, "read_levels")
         }
         self.read_progress()
-        # Size the window to about two thirds of the screen height, never larger than fits.
-        screen_left, screen_top, screen_width, screen_height = get_monitor(root)
-        dpi = root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1.0
-        design_width = 2 * PAD + SIDE + GAP + GRID_WIDTH
-        largest = min(
-            (screen_height - 90 * dpi) / DESIGN_HEIGHT, (screen_width - 40 * dpi) / design_width
-        )
-        self.u = max(0.6, min(largest, max(dpi, 0.7 * screen_height / DESIGN_HEIGHT)))
-        self.make_layout()
-        self.make_fonts()
-        root.title("Puzzles")
-        root.resizable(False, False)
-        left = screen_left + max(0, (screen_width - self.width) // 2)
-        top = screen_top + max(0, (screen_height - self.height - round(80 * dpi)) // 2)
-        root.geometry(f"+{left}+{top}")
-        self.canvas = tk.Canvas(
-            root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
-        )
-        self.canvas.pack()
+        self.open_window(2 * PAD + self.SIDE + GAP + GRID_WIDTH, DESIGN_HEIGHT)
         self.canvas.bind("<Button-1>", self.on_click)
         self.canvas.bind("<Motion>", self.on_move)
         root.bind("<Key>", self.on_key)
@@ -216,15 +176,11 @@ class App:
         root.bind("<FocusIn>", self.on_focus)
         self.apply_theme()
 
-    def scale(self, value):
-        """Returns a length of the layout at 100% size in pixels of this window."""
-        return round(value * self.u)
-
     def make_layout(self):
         """Works out the size of the window and where each part goes."""
         s = self.scale
         left, pad = s(PAD), s(PAD)
-        right = left + s(SIDE)
+        right = left + s(self.SIDE)
         grid_left = right + s(GAP)
         self.card_boxes = []
         for index in range(len(GAMES)):
@@ -240,47 +196,9 @@ class App:
         self.message_xy = (left + s(4), pad + s(296))
         self.switch_box = (left, bottom - s(54), right, bottom)
 
-    def make_fonts(self):
-        family = pick_font_family(self.root)
-
-        def font(size, weight="normal"):
-            # A negative size is in pixels, so text scales with the rest of the window.
-            return tkfont.Font(root=self.root, family=family, size=-self.scale(size), weight=weight)
-
-        self.fonts = {
-            "title": font(26, "bold"),
-            "label": font(11, "bold"),
-            "name": font(20, "bold"),
-            "body": font(13),
-            "small": font(12),
-            "key": font(11, "bold"),
-        }
-
     def read_progress(self):
         """Reads again how far each game is, as the games saved it."""
         self.places = {game.name: get_progress(game, self.levels.get(game.name, 0)) for game in GAMES}
-
-    def remember(self, **values):
-        """Keeps values for the next time the launcher starts."""
-        self.progress.update(values)
-        if self.progress_file is not None:
-            try:
-                self.progress_file.write_text(json.dumps(self.progress), encoding="utf-8")
-            except OSError:
-                pass
-
-    def apply_theme(self):
-        self.colors = THEMES[self.theme]
-        self.root.configure(bg=self.colors["page"])
-        self.canvas.configure(bg=self.colors["page"])
-        set_title_bar(self.root, self.theme == "dark")
-        self.draw_static()
-        self.draw()
-
-    def toggle_theme(self):
-        self.theme = "light" if self.theme == "dark" else "dark"
-        self.remember(theme=self.theme)
-        self.apply_theme()
 
     def get_card(self, x, y):
         """Returns the number of the card at a point of the window, or None."""
@@ -349,11 +267,9 @@ class App:
 
     def on_key(self, event):
         key = get_key(event)
-        if key == "escape":
-            self.root.destroy()
-        elif key == "t":
-            self.toggle_theme()
-        elif key in ("return", "space", "kp_enter"):
+        if self.handle_key(key):
+            return
+        if key in ("return", "space", "kp_enter"):
             if self.selected is not None:
                 self.start_game(GAMES[self.selected])
         elif key in ("left", "right", "up", "down"):
@@ -363,16 +279,6 @@ class App:
             elif 0 <= self.selected + step < len(GAMES):
                 self.selected += step
             self.draw()
-
-    def draw_card(self, box, tags=(), outline=""):
-        """Draws a card: a rounded panel with a soft shadow below it."""
-        x0, y0, x1, y1 = box
-        s = self.scale
-        create_round_rect(self.canvas, x0, y0 + s(3), x1, y1 + s(3), s(12), fill=self.colors["shadow"], outline="", tags=tags)
-        create_round_rect(
-            self.canvas, x0, y0, x1, y1, s(12), fill=self.colors["card"], outline=outline,
-            width=max(1, s(2)) if outline else 1, tags=tags,
-        )
 
     def draw_static(self):
         """Draws what changes only with the theme: the title, the controls and the theme switch."""
@@ -385,38 +291,29 @@ class App:
         x0, y0, x1, y1 = self.keys_box
         self.draw_card(self.keys_box)
         c.create_text(x0 + s(16), y0 + s(16), text="CONTROLS", fill=k["muted"], font=f["label"], anchor="nw")
-        # The keys, drawn as keycaps.
-        y = y0 + s(52)
-        for keys, action in CONTROLS:
-            x = x0 + s(16)
-            for key in keys:
-                width = max(s(22), f["key"].measure(key) + s(12))
-                create_round_rect(c, x, y - s(9), x + width, y + s(13), s(5), fill=k["keyedge"], outline="")
-                create_round_rect(c, x, y - s(11), x + width, y + s(11), s(5), fill=k["keycap"], outline="")
-                c.create_text(x + width / 2, y, text=key, fill=k["text"], font=f["key"])
-                x += width + s(4)
-            c.create_text(x0 + s(124), y, text=action, fill=k["muted"], font=f["small"], anchor="w")
-            y += s(28)
+        self.draw_controls(CONTROLS, 52, 28, 124)
+        self.draw_theme_switch()
 
-        # The theme switch: the whole card is clickable.
-        x0, y0, x1, y1 = self.switch_box
-        self.draw_card(self.switch_box, tags="switch")
-        middle_y = (y0 + y1) // 2
-        c.create_text(
-            x0 + s(16), middle_y, text="Dark mode", fill=k["text"], font=f["body"], anchor="w", tags="switch"
-        )
-        dark = self.theme == "dark"
-        track1 = x1 - s(16)
-        track0 = track1 - s(44)
-        create_round_rect(
-            c, track0, middle_y - s(12), track1, middle_y + s(12), s(12),
-            fill=k["muted"] if dark else k["track"], outline="", tags="switch",
-        )
-        knob = track1 - s(12) if dark else track0 + s(12)
-        c.create_oval(
-            knob - s(9), middle_y - s(9), knob + s(9), middle_y + s(9),
-            fill=k["knob"], outline="", tags="switch",
-        )
+    def draw_place(self, game, place, x, top, middle):
+        """Draws how far a game is, at the right end of its card: the level, then the stars or the best score.
+
+        A game without a score has the level on the first line and the stars on the second. A game without
+        a level has its best score on the first line.
+        """
+        c, k, f, s = self.canvas, self.colors, self.fonts, self.scale
+        lines = []
+        if place.level is not None:
+            of = f" of {self.levels[game.name]}" if game.name in self.levels else ""
+            lines.append(f"Level {place.level}{of}")
+        if place.best is not None:
+            lines.append(f"Best {place.best:,}")
+        for y, text in zip((top, middle), lines):
+            c.create_text(x, y, text=text, fill=k["muted"], font=f["small"], anchor="e", tags="cards")
+        if place.stars is not None:
+            count = c.create_text(
+                x, middle, text=str(place.stars), fill=k["text"], font=f["small"], anchor="e", tags="cards"
+            )
+            create_star(c, c.bbox(count)[0] - s(11), middle, s(7), k["accent"], tags="cards")
 
     def draw(self):
         """Draws what changes as you choose and play: the cards of the games and the message."""
@@ -436,16 +333,10 @@ class App:
             c.create_text(x0 + s(18), middle, text=game.line, fill=k["muted"], font=f["body"], anchor="w", tags="cards")
             place = self.places.get(game.name)
             if place is not None:
-                level, stars = place
-                c.create_text(
-                    x1 - s(18), top, text=f"Level {level} of {self.levels[game.name]}",
-                    fill=k["muted"], font=f["small"], anchor="e", tags="cards",
-                )
-                count = c.create_text(x1 - s(18), middle, text=str(stars), fill=k["text"], font=f["small"], anchor="e", tags="cards")
-                create_star(c, c.bbox(count)[0] - s(11), middle, s(7), k["accent"], tags="cards")
+                self.draw_place(game, place, x1 - s(18), top, middle)
         x, y = self.message_xy
         c.create_text(
-            x, y, text=self.message, fill=k["muted"], font=f["small"], anchor="nw", width=s(SIDE - 8), tags="cards"
+            x, y, text=self.message, fill=k["muted"], font=f["small"], anchor="nw", width=s(self.SIDE - 8), tags="cards"
         )
 
 
@@ -454,13 +345,13 @@ def run_smoke_test(root, app):
 
     Returns the errors met, which the launcher's exit code reports.
     """
-    errors = []
-
-    def report(kind, error, trace):
-        errors.append(error)
+    def give_up():
+        for process in app.running.values():
+            process.kill()
+        errors.append(TimeoutError("the game that the launcher started did not close"))
         root.destroy()
 
-    root.report_callback_exception = report
+    errors = catch_errors(root, give_up, 120000)
     app.smoke_test = True
     keys = ["right", "down", "down", "left", "t", "up", "t", "down"]
 
@@ -484,14 +375,7 @@ def run_smoke_test(root, app):
             errors.append(RuntimeError(f"{game.name} did not start, or ended with exit code {code}"))
         root.destroy()
 
-    def give_up():
-        for process in app.running.values():
-            process.kill()
-        errors.append(TimeoutError("the game that the launcher started did not close"))
-        root.destroy()
-
     root.after(500, press)
-    root.after(120000, give_up)
     return errors
 
 
@@ -504,20 +388,7 @@ def main():
             sys.exit(f"There is no game called {names[0]}. The games: {', '.join(game.name for game in GAMES)}")
         game.module.main()
         return
-    # The build workflow starts the .exe with --smoke-test: any error makes the exit code 1.
-    smoke_test = "--smoke-test" in sys.argv
-    enable_dpi_awareness()
-    try:
-        root = tk.Tk()
-        app = App(root, None if smoke_test else PROGRESS_FILE)
-        errors = run_smoke_test(root, app) if smoke_test else []
-        root.mainloop()
-    except Exception:
-        if smoke_test:
-            sys.exit(1)
-        raise
-    if errors:
-        sys.exit(1)
+    run_game(App, run_smoke_test, PROGRESS_FILE)
 
 
 if __name__ == "__main__":

@@ -5,27 +5,22 @@ slide it, and the tiles between, into the gap. The arrow keys slide the tile bes
 is cleared when the tiles are in order, with the gap in the last place.
 
 Run it with `python -m pgpuzzles.pgslidetiles` in the top folder of the repository. It needs only
-the Python standard library, pgpuzzles/helpers.py and levels.txt in the same folder. With
-`--smoke-test` it plays by itself for a few seconds and closes, as the build workflow runs it.
+the Python standard library, pgpuzzles/helpers.py, pgpuzzles/window.py and levels.txt in the
+same folder. With `--smoke-test` it plays by itself for a few seconds and closes, as the build
+workflow runs it.
 """
 
 import colorsys
 import functools
 import heapq
-import json
 import math
-import sys
 import time
-import tkinter as tk
-import tkinter.font as tkfont
 from collections import namedtuple
 from pathlib import Path
 from types import SimpleNamespace
 
-from pgpuzzles.helpers import (
-    create_round_rect, create_star, ease, enable_dpi_awareness, get_key, get_monitor, get_system_theme,
-    load_progress, mix_color, pick_font_family, set_title_bar,
-)
+from pgpuzzles.helpers import create_round_rect, ease, get_key, mix_color
+from pgpuzzles.window import BASE_THEMES, ERASE_TIP, INSET, GameWindow, catch_errors, run_game
 
 LEVELS_FILE = Path(__file__).with_name("levels.txt")
 PROGRESS_FILE = Path.home() / ".slidetiles.json"
@@ -46,11 +41,6 @@ HINT_SECONDS = 0.4
 BOARD_SIZE = 560
 MESSAGE_HEIGHT = 46
 BOARD_WIDTH, BOARD_HEIGHT = BOARD_SIZE, BOARD_SIZE + MESSAGE_HEIGHT
-INSET = 18
-PAD = 22
-GAP = 20
-SIDE = 230
-DESIGN_HEIGHT = 2 * PAD + BOARD_HEIGHT + 2 * INSET
 
 # The space between tiles and the roundness of their corners, in the same pixels.
 TILE_SPACE = 9
@@ -62,38 +52,14 @@ FRAME_MS = 15
 
 THEMES = {
     "dark": {
-        "page": "#171d24",
-        "card": "#212a34",
-        "shadow": "#10151a",
-        "frame": "#4a5a6c",
-        "board": "#0e1318",
-        "line": "#2c3844",
-        "keycap": "#303d4a",
-        "keyedge": "#1a222a",
-        "track": "#38485a",
-        "knob": "#171d24",
-        "text": "#eaf0f5",
-        "muted": "#8796a6",
-        "accent": "#ff7a59",
+        **BASE_THEMES["dark"],
         "slot": "#18212a",
         "ink": "#12171d",
         "saturation": 0.5,
         "value": 0.92,
     },
     "light": {
-        "page": "#e3e9ee",
-        "card": "#f8fafc",
-        "shadow": "#c9d3dc",
-        "frame": "#8497a8",
-        "board": "#ffffff",
-        "line": "#e2e8ee",
-        "keycap": "#e6ecf1",
-        "keyedge": "#cbd5dd",
-        "track": "#c4cfd9",
-        "knob": "#ffffff",
-        "text": "#1a2430",
-        "muted": "#586878",
-        "accent": "#e04a1f",
+        **BASE_THEMES["light"],
         "slot": "#edf1f5",
         "ink": "#ffffff",
         "saturation": 0.72,
@@ -105,19 +71,17 @@ TIPS = {
     "slide": "Click a tile in the row or column of the gap, or use the arrow keys.",
     "order": "Put the tiles in order, with the gap in the last place.",
     "hint": "The tile to slide next is marked.",
-    "erase": "Press E again to erase your stars and start again from level 1.",
+    "erase": ERASE_TIP,
 }
 
+# The rows of the Controls card. window.py adds the rows of T, E and Esc after them.
 CONTROLS = [
     (["Click"], "Slide"),
     (["←", "↑", "↓", "→"], "Move tile"),
-    (["U"], "Take back"),
+    (["U"], "Undo"),
     (["H"], "Hint"),
     (["R"], "Restart level"),
     (["PgUp", "PgDn"], "Other level"),
-    (["T"], "Theme"),
-    (["E"], "Erase progress"),
-    (["Esc"], "Quit"),
 ]
 
 Level = namedtuple("Level", "tiles fewest solution")
@@ -529,87 +493,33 @@ def get_tile_color(tile, size, colors):
     return f"#{round(red * 255):02x}{round(green * 255):02x}{round(blue * 255):02x}"
 
 
-class App:
+class App(GameWindow):
     """The window: draws the game and passes the clicks and keys to it."""
 
+    THEMES = THEMES
+    TITLE = "Slide Tiles"
+    SIDE = 230
+
     def __init__(self, root, progress_file=None):
-        self.root = root
-        self.progress_file = progress_file
-        self.progress = load_progress(progress_file) if progress_file else {}
-        self.game = Game()
-        level = self.progress.get("level")
-        if level in range(1, len(self.game.levels) + 1):
-            self.game.start(level)
-            self.game.resume(self.progress.get("board"))
-        theme = self.progress.get("theme")
-        self.theme = theme if theme in list(THEMES) else get_system_theme()
+        super().__init__(root, Game(), progress_file)
         self.animation_id = None
-        # Size the window to about two thirds of the screen height, never larger than fits.
-        screen_left, screen_top, screen_width, screen_height = get_monitor(root)
-        dpi = root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1.0
-        design_width = 2 * PAD + SIDE + GAP + BOARD_WIDTH + 2 * INSET
-        largest = min(
-            (screen_height - 90 * dpi) / DESIGN_HEIGHT, (screen_width - 40 * dpi) / design_width
-        )
-        self.u = max(0.6, min(largest, max(dpi, 0.7 * screen_height / DESIGN_HEIGHT)))
-        self.make_layout()
-        self.make_fonts()
-        root.title("Slide Tiles")
-        root.resizable(False, False)
-        left = screen_left + max(0, (screen_width - self.width) // 2)
-        top = screen_top + max(0, (screen_height - self.height - round(80 * dpi)) // 2)
-        root.geometry(f"+{left}+{top}")
-        self.canvas = tk.Canvas(
-            root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
-        )
-        self.canvas.pack()
+        self.open_window(*self.get_design_size(BOARD_WIDTH, BOARD_HEIGHT))
         self.canvas.bind("<Button-1>", self.on_click)
         self.canvas.bind("<Motion>", self.on_move)
         root.bind("<Key>", self.on_key)
         self.reset_board()
         self.apply_theme()
 
-    def scale(self, value):
-        """Returns a length of the layout at 100% size in pixels of this window."""
-        return round(value * self.u)
-
     def make_layout(self):
         """Works out the size of the window and where each part goes."""
-        s = self.scale
-        left, pad = s(PAD), s(PAD)
-        right = left + s(SIDE)
-        board_left = right + s(GAP)
-        self.card_box = (
-            board_left, pad, board_left + s(BOARD_WIDTH + 2 * INSET), pad + s(BOARD_HEIGHT + 2 * INSET)
-        )
-        bottom = self.card_box[3]
-        self.width = self.card_box[2] + pad
-        self.height = bottom + pad
-        self.title_xy = (left, pad)
-        self.level_box = (left, pad + s(86), right, pad + s(246))
-        self.keys_box = (left, pad + s(262), right, pad + s(566))
-        self.switch_box = (left, bottom - s(54), right, bottom)
+        self.make_side_layout(BOARD_WIDTH, BOARD_HEIGHT)
 
     def make_fonts(self):
-        family = pick_font_family(self.root)
-
-        def font(size, weight="normal"):
-            # A negative size is in pixels, so text scales with the rest of the window.
-            return tkfont.Font(root=self.root, family=family, size=-self.scale(size), weight=weight)
-
-        self.fonts = {
-            "title": font(26, "bold"),
-            "label": font(11, "bold"),
-            "big": font(30, "bold"),
-            "value": font(22, "bold"),
-            "body": font(13),
-            "small": font(12),
-            "key": font(11, "bold"),
-            "overlay": font(26, "bold"),
-        }
+        super().make_fonts()
         # The number on a tile is a third of the width of the tile, so each size of board has its own font.
         self.tile_fonts = {
-            size: font(BOARD_SIZE / size * 0.38, "bold") for size in {get_size(level.tiles) for level in self.game.levels}
+            size: self.make_font(BOARD_SIZE / size * 0.38, "bold")
+            for size in {get_size(level.tiles) for level in self.game.levels}
         }
 
     def place_tiles(self):
@@ -630,37 +540,6 @@ class App:
         size = self.game.size
         return row * size + column if 0 <= row < size and 0 <= column < size else None
 
-    def remember(self, **values):
-        """Keeps values for the next time the game starts."""
-        self.progress.update(values)
-        if self.progress_file is not None:
-            try:
-                self.progress_file.write_text(json.dumps(self.progress), encoding="utf-8")
-            except OSError:
-                pass
-
-    def save_board(self):
-        """Keeps the level and how far it has come, to go on from there the next time."""
-        self.remember(level=self.game.level, board=self.game.get_board())
-
-    def erase_progress(self):
-        """Forgets the best stars and starts again from the first level. The theme stays."""
-        self.progress.pop("stars", None)
-        self.open_level(1)
-
-    def apply_theme(self):
-        self.colors = THEMES[self.theme]
-        self.root.configure(bg=self.colors["page"])
-        self.canvas.configure(bg=self.colors["page"])
-        set_title_bar(self.root, self.theme == "dark")
-        self.draw_static()
-        self.draw()
-
-    def toggle_theme(self):
-        self.theme = "light" if self.theme == "dark" else "dark"
-        self.remember(theme=self.theme)
-        self.apply_theme()
-
     def reset_board(self):
         """Forgets what was going on with the tiles before: another level or another try starts."""
         self.slides = {}
@@ -668,15 +547,6 @@ class App:
         self.marked = None
         self.place_tiles()
         self.message = TIPS["slide"] if self.game.level == 1 else TIPS["order"] if self.game.level == 2 else ""
-
-    def open_level(self, level=None):
-        """Shows a level, or the current one from its start."""
-        if level is None or level in range(1, len(self.game.levels) + 1):
-            self.game.start(level)
-            self.save_board()
-            self.reset_board()
-            self.draw_static()
-            self.draw()
 
     def on_move(self, event):
         cell = None if self.game.won else self.get_cell(event.x, event.y)
@@ -692,12 +562,6 @@ class App:
         size, gap = self.game.size, self.game.tiles.index(0)
         return cell != gap and (cell // size == gap // size or cell % size == gap % size)
 
-    def cancel_erase(self):
-        """Takes the question about erasing back, because something else was done."""
-        if self.message == TIPS["erase"]:
-            self.message = ""
-            self.draw_numbers()
-
     def on_click(self, event):
         self.cancel_erase()
         if "switch" in self.canvas.gettags("current"):
@@ -712,23 +576,9 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
-        # Any key but a second E, or a modifier on its way to E, takes the question back.
-        if key != "e" and not key.startswith(("shift", "control", "alt", "caps")):
-            self.cancel_erase()
-        if key == "escape":
-            self.root.destroy()
-        elif key == "t":
-            self.toggle_theme()
-        elif key == "e":
-            # The first E asks, under the tiles. Another E while the question shows erases.
-            if self.message == TIPS["erase"]:
-                self.erase_progress()
-            else:
-                self.message = TIPS["erase"]
-                self.draw_numbers()
-        elif key == "r":
-            self.open_level()
-        elif key in ("prior", "next"):
+        if self.handle_key(key):
+            return
+        if key in ("prior", "next"):
             self.open_level(g.level + (1 if key == "next" else -1))
         elif g.won:
             if key in ("space", "return"):
@@ -768,10 +618,7 @@ class App:
         self.marked = None
         self.message = ""
         if g.won:
-            best = dict(self.progress.get("stars", {}))
-            level = str(g.level)
-            best[level] = max(g.stars, best.get(level, 0))
-            self.remember(stars=best)
+            self.remember_stars()
         self.draw_numbers()
         self.animate()
 
@@ -854,46 +701,8 @@ class App:
         c.create_line(x0 + s(16), y0 + s(90), x1 - s(16), y0 + s(90), fill=k["line"], width=max(1, s(1)))
         c.create_text(x0 + s(16), y0 + s(104), text="MOVES", fill=k["muted"], font=f["label"], anchor="nw")
 
-        # The keys, drawn as keycaps.
-        x0, y0, x1, y1 = self.keys_box
-        y = y0 + s(52)
-        for keys, action in CONTROLS:
-            x = x0 + s(16)
-            for key in keys:
-                width = max(s(22), f["key"].measure(key) + s(12))
-                create_round_rect(c, x, y - s(9), x + width, y + s(13), s(5), fill=k["keyedge"], outline="")
-                create_round_rect(c, x, y - s(11), x + width, y + s(11), s(5), fill=k["keycap"], outline="")
-                c.create_text(x + width / 2, y, text=key, fill=k["text"], font=f["key"])
-                x += width + s(4)
-            c.create_text(x0 + s(124), y, text=action, fill=k["muted"], font=f["small"], anchor="w")
-            y += s(28)
-
-        # The theme switch: the whole card is clickable.
-        x0, y0, x1, y1 = self.switch_box
-        self.draw_card(self.switch_box, tags="switch")
-        middle_y = (y0 + y1) // 2
-        c.create_text(
-            x0 + s(16), middle_y, text="Dark mode", fill=k["text"], font=f["body"], anchor="w", tags="switch"
-        )
-        dark = self.theme == "dark"
-        track1 = x1 - s(16)
-        track0 = track1 - s(44)
-        create_round_rect(
-            c, track0, middle_y - s(12), track1, middle_y + s(12), s(12),
-            fill=k["muted"] if dark else k["track"], outline="", tags="switch",
-        )
-        knob = track1 - s(12) if dark else track0 + s(12)
-        c.create_oval(
-            knob - s(9), middle_y - s(9), knob + s(9), middle_y + s(9),
-            fill=k["knob"], outline="", tags="switch",
-        )
-
-    def draw_card(self, box, tags=()):
-        """Draws a card: a rounded panel with a soft shadow below it."""
-        x0, y0, x1, y1 = box
-        s = self.scale
-        create_round_rect(self.canvas, x0, y0 + s(3), x1, y1 + s(3), s(12), fill=self.colors["shadow"], outline="", tags=tags)
-        create_round_rect(self.canvas, x0, y0, x1, y1, s(12), fill=self.colors["card"], outline="", tags=tags)
+        self.draw_controls(CONTROLS, 52, 28, 124)
+        self.draw_theme_switch()
 
     def draw(self):
         """Draws what changes as the game goes on: the tiles, the numbers and the messages."""
@@ -901,12 +710,6 @@ class App:
         self.draw_tiles()
         self.draw_numbers()
         self.animate()
-
-    def draw_stars(self, x, y, radius, count, tag):
-        """Draws three stars next to each other, with their middle at x. The first count are lit."""
-        for star in range(3):
-            color = self.colors["accent"] if star < count else self.colors["track"]
-            create_star(self.canvas, x + (star - 1) * 2.4 * radius, y, radius, color, tags=tag)
 
     def draw_numbers(self):
         """Draws the numbers of the side cards and the message under the tiles."""
@@ -933,39 +736,15 @@ class App:
             (x0 + x1) / 2, y1 - s(26), text=self.message, fill=k["text"], font=f["body"], tags="numbers"
         )
 
-    def draw_overlay(self):
-        """Draws a card in the middle of the board when a level is cleared."""
-        c, g, k, f, s = self.canvas, self.game, self.colors, self.fonts, self.scale
-        c.delete("overlay")
-        x0, y0, x1, y1 = self.card_box
-        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2 - s(MESSAGE_HEIGHT / 2)
-        half_w = s(150)
-        half_h = s(70)
-        create_round_rect(
-            c, cx - half_w, cy - half_h + s(4), cx + half_w, cy + half_h + s(4), s(14),
-            fill=k["shadow"], outline="", tags="overlay",
-        )
-        create_round_rect(
-            c, cx - half_w, cy - half_h, cx + half_w, cy + half_h, s(14),
-            fill=k["card"], outline=k["frame"], width=max(1, s(1.5)), tags="overlay",
-        )
-        top = cy - half_h
-        c.create_text(cx, top + s(34), text=f"Level {g.level} cleared", fill=k["text"], font=f["overlay"], tags="overlay")
-        self.draw_stars(cx, top + s(77), s(13), g.stars, "overlay")
-        last = g.level == len(g.levels)
-        hint = "That was the last level. Click for the first" if last else "Click for the next level"
-        c.create_text(cx, cy + half_h - s(22), text=hint, fill=k["muted"], font=f["small"], tags="overlay")
+    def get_overlay_center(self):
+        """Returns where the card of a cleared level goes: the middle of the tiles, above the message."""
+        x, y = super().get_overlay_center()
+        return x, y - self.scale(MESSAGE_HEIGHT / 2)
 
 
 def run_smoke_test(root, app):
     """Plays by itself for a few seconds, then closes; returns the errors met."""
-    errors = []
-
-    def report(kind, error, trace):
-        errors.append(error)
-        root.destroy()
-
-    root.report_callback_exception = report
+    errors = catch_errors(root)
     keys = ["h", "t", "u", "left", "r", "e", "t", "up", "next", "down", "prior", "right", "u"]
 
     def press(count=0):
@@ -985,25 +764,11 @@ def run_smoke_test(root, app):
             root.destroy()
 
     root.after(500, press)
-    root.after(30000, root.destroy)
     return errors
 
 
 def main():
-    # The build workflow starts the .exe with --smoke-test: any error makes the exit code 1.
-    smoke_test = "--smoke-test" in sys.argv
-    enable_dpi_awareness()
-    try:
-        root = tk.Tk()
-        app = App(root, None if smoke_test else PROGRESS_FILE)
-        errors = run_smoke_test(root, app) if smoke_test else []
-        root.mainloop()
-    except Exception:
-        if smoke_test:
-            sys.exit(1)
-        raise
-    if errors:
-        sys.exit(1)
+    run_game(App, run_smoke_test, PROGRESS_FILE)
 
 
 if __name__ == "__main__":

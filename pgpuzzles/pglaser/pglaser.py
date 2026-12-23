@@ -52,8 +52,8 @@ STRIP = 50
 
 # The cross on a target that a beam of the wrong color reaches, in cells: how far each of its lines goes
 # from the middle, and how thick they are.
-CROSS_REACH = 0.165
-CROSS_WIDTH = 0.1
+CROSS_REACH = 0.15
+CROSS_WIDTH = 0.09
 
 # Animations, in seconds: a mirror turns in TURN_TIME.
 TURN_TIME = 0.18
@@ -62,8 +62,6 @@ FRAME_MS = 15
 THEMES = {
     "dark": {
         **BASE_THEMES["dark"],
-        "frame": "#4f5870",
-        "board": "#0f1118",
         "cell": "#181b26",
         "wall": "#4f5870",
         "wallline": "#3a4155",
@@ -78,8 +76,6 @@ THEMES = {
     },
     "light": {
         **BASE_THEMES["light"],
-        "frame": "#8590a6",
-        "board": "#ffffff",
         "cell": "#eef1f7",
         "wall": "#8590a6",
         "wallline": "#6c7690",
@@ -105,6 +101,7 @@ TIPS = {
     "erase": ERASE_TIP,
 }
 
+# The rows of the Controls card. window.py adds the rows of T, E and Esc after them.
 CONTROLS = [
     (["Click"], "Turn a mirror"),
     (["U"], "Undo"),
@@ -112,9 +109,6 @@ CONTROLS = [
     (["R"], "Restart level"),
     (["←", "→"], "Other level"),
     (["L"], "Letters"),
-    (["T"], "Theme"),
-    (["E"], "Erase progress"),
-    (["Esc"], "Quit"),
 ]
 
 Level = namedtuple("Level", "width height cells fewest difficulty")
@@ -333,9 +327,9 @@ class Game:
                 )
                 for position in [cells, *history, *hinted]
             )
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, IndexError, OverflowError):
             return False
-        if not fits:
+        if not fits or clicks < 0 or isinstance(board["clicks"], (bool, float)):
             return False
         self.cells, self.history, self.hinted, self.clicks = cells, history, hinted, clicks
         return True
@@ -530,7 +524,10 @@ class App(GameWindow):
             turned = g.click(index)
             if turned is not None:
                 self.save_board()
-                self.turns[index] = (time.perf_counter(), before)
+                now = time.perf_counter()
+                # A mirror that still turns goes on from where it is, and the beams keep the last board shown.
+                shown = self.turns[index][1] if index in self.turns else before
+                self.turns[index] = (now, shown, self.get_angle(index, before, now))
                 if g.won:
                     self.remember_stars()
             elif before[0] == "!":
@@ -548,8 +545,10 @@ class App(GameWindow):
         self.draw_board(now)
         if self.turns:
             self.animation_id = self.root.after(FRAME_MS, self.animate)
-        elif self.game.won:
-            self.draw_overlay()
+        else:
+            self.draw_numbers()
+            if self.game.won:
+                self.draw_overlay()
 
     def draw_static(self):
         """Draws what changes only with the theme or the level: the board, the cards and the labels."""
@@ -624,7 +623,7 @@ class App(GameWindow):
         """
         g = self.game
         cells = list(g.cells)
-        for index, (start, before) in self.turns.items():
+        for index, (start, before, _) in self.turns.items():
             if now < start + TURN_TIME:
                 cells[index] = before
         return get_trace(tuple(cells), g.width)
@@ -632,13 +631,14 @@ class App(GameWindow):
     def get_angle(self, index, token, now):
         """Returns the angle of a mirror in radians: a / is turned -45 degrees, a \\ 45 degrees.
 
-        A mirror that has just been clicked turns on from where it was, a quarter turn clockwise.
+        A mirror that has just been clicked turns on from where it was, clockwise, to the new shape.
         """
         angle = -math.pi / 4 if token[-1] == "/" else math.pi / 4
         if index in self.turns:
-            start, before = self.turns[index]
-            old = -math.pi / 4 if before[-1] == "/" else math.pi / 4
-            return old + math.pi / 2 * ease((now - start) / TURN_TIME)
+            start, _, old = self.turns[index]
+            if now >= start + TURN_TIME:
+                return angle
+            return old + (angle - old) % math.pi * ease((now - start) / TURN_TIME)
         return angle
 
     def draw_beams(self, trace):
@@ -791,7 +791,7 @@ class App(GameWindow):
             anchor="nw", tags="numbers",
         )
         message = self.message
-        if not message and g.trace.dark:
+        if not message and self.get_shown_trace(time.perf_counter()).dark:
             message = TIPS["lit"]
         x0, _, x1, y1 = self.card_box
         c.create_text(

@@ -24,9 +24,10 @@ PAD = 22
 GAP = 20
 INSET = 18
 
-# The colors that the games and the launcher have in common. A game spreads them into its own colors,
-# as in {**BASE_THEMES["dark"], "board": "#0f1118"}, and writes only the colors that are its own, or
-# that differ here.
+# The colors that the games and the launcher have in common: "frame" is the line around the board and
+# "board" the color under it. A game spreads them into its own colors, as in
+# {**BASE_THEMES["dark"], "dot": "#2c3140"}, and writes only the colors that are its own, or that
+# differ here, such as the sea that is the board of Bridges.
 BASE_THEMES = {
     "dark": {
         "page": "#1b1e28",
@@ -40,6 +41,8 @@ BASE_THEMES = {
         "text": "#eceef4",
         "muted": "#8a91a6",
         "accent": "#f5c542",
+        "frame": "#4f5870",
+        "board": "#0f1118",
     },
     "light": {
         "page": "#dfe3ec",
@@ -53,6 +56,8 @@ BASE_THEMES = {
         "text": "#1c2030",
         "muted": "#5f677c",
         "accent": "#d9480f",
+        "frame": "#8590a6",
+        "board": "#ffffff",
     },
 }
 
@@ -86,6 +91,10 @@ class Window:
     SIDE = 200
     FONTS = {}
 
+    # The rows of the Controls card that every window has, for the keys that handle_key() reads. They
+    # follow the rows of the game.
+    SHARED_CONTROLS = [(["T"], "Theme"), (["Esc"], "Quit")]
+
     # Where the cards of the side column end, at 100% size: the level card at LEVEL_BOTTOM, and the keys
     # card from KEYS_TOP to KEYS_BOTTOM. They are measured from the top of the window.
     LEVEL_BOTTOM = 246
@@ -98,7 +107,8 @@ class Window:
         self.progress_file = progress_file
         self.progress = load_progress(progress_file) if progress_file else {}
         remembered = self.progress.get("theme")
-        if remembered in self.THEMES:
+        # A theme in the file that is not a name, such as a list, is left out as an unknown name is.
+        if isinstance(remembered, str) and remembered in self.THEMES:
             self.theme = remembered
         elif theme in self.THEMES:
             self.theme = theme
@@ -252,14 +262,14 @@ class Window:
     def draw_controls(self, rows, top, step, label_x):
         """Draws the keys of each row of rows as keycaps in keys_box, with the action after them.
 
-        rows is the CONTROLS of the game: a list of (keys, action). top is where the first row lies below
-        the top of the card, step the distance between rows and label_x where the actions start, all in
-        pixels at 100% size.
+        rows is the CONTROLS of the game: a list of (keys, action). The rows of SHARED_CONTROLS follow
+        them. top is where the first row lies below the top of the card, step the distance between rows
+        and label_x where the actions start, all in pixels at 100% size.
         """
         c, k, f, s = self.canvas, self.colors, self.fonts, self.scale
         x0, y0, x1, y1 = self.keys_box
         y = y0 + s(top)
-        for keys, action in rows:
+        for keys, action in [*rows, *self.SHARED_CONTROLS]:
             x = x0 + s(16)
             for key in keys:
                 font = self.get_key_font(key)
@@ -282,8 +292,8 @@ class GameWindow(Window):
     resume() to save and go on from a board, but a game without them saves only the level.
     """
 
-    # A game that has no E key to erase the progress sets this to False.
-    CAN_ERASE = True
+    # The rows of the Controls card that every game with levels has. E erases the progress.
+    SHARED_CONTROLS = [(["T"], "Theme"), (["E"], "Erase progress"), (["Esc"], "Quit")]
 
     def __init__(self, root, game, progress_file=None, theme=None):
         """Reads what was remembered, and goes on with the level the player was at, and its board."""
@@ -341,8 +351,8 @@ class GameWindow(Window):
         """Shows a level, with the board it had when the player left it, if it has one that fits.
 
         Without a level, or with fresh=True, the level starts from the beginning and its saved board is
-        dropped: this is how R restarts a level. A level that is not there is ignored. A game must have
-        saved the board that is left (save_board) after each change, as it does today.
+        dropped: this is how R restarts a level. A level that is not there is ignored. A game must call
+        save_board() after each change of its board, so that the board it leaves is the one saved.
         """
         levels = range(1, len(self.game.levels) + 1)
         if level is None:
@@ -390,7 +400,7 @@ class GameWindow(Window):
             self.cancel_erase()
         if super().handle_key(key):
             return True
-        if key == "e" and self.CAN_ERASE:
+        if key == "e":
             # The first E asks. Another E while the question shows erases.
             if self.is_asking_erase():
                 self.erase_progress()

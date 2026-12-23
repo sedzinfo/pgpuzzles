@@ -34,12 +34,12 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Drag | fill or mark a whole run of cells in a row or a column |
 | U or Backspace | take back the last stroke or hint |
 | H | set one cell that logic decides now |
-| R | restart the level |
-| Left / Right | go to the level before or after this one |
+| R | restart the level at once |
+| Left / Right | go to the level before or after this one; each level keeps its grid as you left it |
 | Space or Enter | go to the next level when this one is cleared |
 | M | switch what the left button sets between fill and mark |
 | T | switch between the light and dark theme |
-| E | erase your stars and start again from level 1 (press it twice) |
+| E | erase your stars and grids and start again from level 1 (press it twice) |
 | Esc | quit |
 
 With one button only, press M, or click Fill or Mark under LEFT BUTTON, to choose what a click
@@ -49,7 +49,9 @@ A drag goes along the row or the column where it starts, and sets the cells ther
 empty. A drag that starts on a cell that is already filled takes the fill back from the filled
 cells it goes over. It leaves marked cells alone, and the other way round.
 
-H sets one cell that one row or column decides at that moment, and rings it. It says which line
+H sets one cell that logic decides at that moment, and rings it. It looks at every row and column
+and takes the one that decides the most cells (a row before a column, a lower line before a higher
+one, when they decide as many), and sets the first cell of it that it decides. It says which line
 decides it. If you have a cell that is wrong, H sets that one right first.
 
 A level starts with three stars. Each hint takes one out. The last star always stays. Mistakes
@@ -58,9 +60,11 @@ cost nothing, so a level can be cleared again and again without losing a star: o
 The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
 Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
 
-The game saves where you are in the file `.nonogram.json` in your home folder: the level and its
-grid as you left it, your best stars and the theme. The next time you start it, you go on from
-there. To start again from level 1 without your stars, press E twice; the theme stays.
+The game saves where you are in the file `.nonogram.json` in your home folder: the level, the
+grid of every level that you left before it was cleared, your best stars and the theme. The next
+time you start it, you go on from there. R starts the level again from an empty grid. A level that
+you clear starts again when you go back to it, to play it for more stars. To start again from
+level 1 without your stars and your grids, press E twice; the theme stays.
 
 ## Windows executable
 

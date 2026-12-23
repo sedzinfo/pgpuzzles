@@ -4,7 +4,6 @@ repository."""
 
 import json
 import random
-import sys
 import tempfile
 import time
 import unittest
@@ -14,8 +13,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from pgpuzzles.pgslidetiles.pgslidetiles import (
-    LEVELS_FILE, Game, Level, count_line_conflicts, estimate_moves, find_route, follow_way, get_goal, get_key,
-    get_neighbors, is_solvable, load_progress, mix_color, read_level, read_levels, solve, swap_gap,
+    LEVELS_FILE, Game, Level, count_line_conflicts, estimate_moves, find_route, follow_way, get_goal,
+    get_neighbors, is_solvable, read_level, read_levels, solve, swap_gap,
 )
 from pgpuzzles.pgslidetiles.make_levels import LEVELS, SMALL_LEVELS, get_aim, make_small_boards, scramble
 
@@ -313,42 +312,7 @@ class TestLevels(unittest.TestCase):
             self.assertEqual(level.tiles, tuple(int(tile, 16) for tile in tiles))
 
 
-class TestKeys(unittest.TestCase):
-    def test_keys_are_named_in_lowercase(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="Left", keycode=37)), "left")
-        self.assertEqual(get_key(SimpleNamespace(keysym="U", keycode=85)), "u")
-
-    def test_letter_keys_work_with_a_greek_layout(self):
-        event = SimpleNamespace(keysym="Greek_theta", keycode=ord("U"))
-        self.assertEqual(get_key(event), "u" if sys.platform == "win32" else "greek_theta")
-
-
 class TestProgress(unittest.TestCase):
-    def test_progress_file_that_cannot_be_read_is_ignored(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            self.assertEqual(load_progress(path), {})
-            path.write_text("not json", encoding="utf-8")
-            self.assertEqual(load_progress(path), {})
-            path.write_text("[1]", encoding="utf-8")
-            self.assertEqual(load_progress(path), {})
-
-    def test_wrong_types_in_the_progress_file_are_left_out(self):
-        cases = [
-            ({"level": 2.5}, {}),
-            ({"level": "3"}, {}),
-            ({"level": True}, {}),
-            ({"level": 7, "stars": [1, 2]}, {"level": 7}),
-            ({"stars": "abc"}, {}),
-            ({"stars": None}, {}),
-            ({"stars": {"1": 3, "2": 0, "3": 4, "4": 2.0, "x": 1, "5": True, "6": "2", "7": 2}}, {"stars": {"1": 3, "7": 2}}),
-        ]
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            for saved, expected in cases:
-                path.write_text(json.dumps(saved), encoding="utf-8")
-                self.assertEqual(load_progress(path), expected, saved)
-
     def test_level_goes_on_from_a_saved_board(self):
         game = Game(level=45, levels=LEVEL_LIST)
         game.slide(game.tiles.index(game.hint()))
@@ -370,9 +334,6 @@ class TestProgress(unittest.TestCase):
         swapped = list(board["tiles"])
         swapped[0], swapped[1] = swapped[1], swapped[0]
         self.assertFalse(game.resume({**board, "tiles": swapped}))
-
-    def test_mix_color(self):
-        self.assertEqual(mix_color("#000000", "#ffffff", 0.5), "#808080")
 
 
 
@@ -416,6 +377,48 @@ class TestEraseQuestion(unittest.TestCase):
         self.assertEqual(app.message, tips["erase"])
         press("E")
         self.assertNotIn("stars", app.progress)
+
+
+class TestSavedBoards(unittest.TestCase):
+    def make_app(self, saved):
+        """Returns an App that reads a progress file with what saved says, and the file."""
+        import tkinter
+        from pgpuzzles.pgslidetiles.pgslidetiles import App
+        try:
+            root = tkinter.Tk()
+        except tkinter.TclError:
+            self.skipTest("no display")
+        root.withdraw()
+        self.addCleanup(root.destroy)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "progress.json"
+        path.write_text(json.dumps(saved), encoding="utf-8")
+        return App(root, path), path
+
+    def test_a_level_keeps_its_board_when_the_player_leaves_it_and_comes_back(self):
+        app, path = self.make_app({"level": 45})
+        start = app.game.tiles
+        app.on_key(SimpleNamespace(keysym="h", keycode=0))
+        app.show_slides(app.game.slide(app.game.tiles.index(app.game.hint())))
+        moved = app.game.tiles
+        self.assertNotEqual(moved, start)
+        app.on_key(SimpleNamespace(keysym="Next", keycode=0))
+        self.assertEqual((app.game.level, app.game.tiles), (46, app.game.levels[45].tiles))
+        app.on_key(SimpleNamespace(keysym="Prior", keycode=0))
+        self.assertEqual((app.game.level, app.game.tiles, app.game.moves), (45, moved, 1))
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["boards"]["45"]["tiles"], list(moved))
+        # R starts the level again at once and drops its board.
+        app.on_key(SimpleNamespace(keysym="r", keycode=0))
+        self.assertEqual((app.game.tiles, app.game.moves), (start, 0))
+        self.assertNotIn("45", json.loads(path.read_text(encoding="utf-8"))["boards"])
+
+    def test_an_old_file_with_one_board_is_read_as_the_board_of_its_level(self):
+        game = Game(level=3, levels=LEVEL_LIST)
+        game.slide(game.tiles.index(game.hint()))
+        app, _ = self.make_app({"level": 3, "board": game.get_board()})
+        self.assertEqual((app.game.level, app.game.tiles, app.game.moves), (3, game.tiles, 1))
+        self.assertNotIn("board", app.progress)
 
 
 if __name__ == "__main__":

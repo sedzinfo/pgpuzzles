@@ -4,13 +4,14 @@
 import json
 import random
 import tempfile
+import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
 from pgpuzzles.pgbridges.pgbridges import (
     ALL, DIRECTIONS, HIGH, LEVELS_FILE, LOW, MOST_COLUMNS, MOST_ROWS, STAR_LIMITS, Game, count_bridges,
-    App, TIPS, find_hint, find_solutions, get_key, is_connected, is_valid, load_progress, make_net, propagate, rate_level,
+    App, TIPS, find_hint, find_solutions, is_connected, is_valid, make_net, propagate, rate_level,
     read_level, read_levels, reduce_by_logic,
 )
 from pgpuzzles.pgbridges.make_levels import (
@@ -55,7 +56,17 @@ class TestRules(unittest.TestCase):
         game.build(0)
         game.build(0)
         game.erase(0)
-        self.assertEqual(game.moves, 3)
+        game.build(0)
+        self.assertEqual(game.moves, 4)
+
+    def test_erase_takes_one_bridge_off_a_double_bridge(self):
+        game = make_game(RING)
+        game.build(0)
+        game.build(0)
+        self.assertTrue(game.erase(0))
+        self.assertEqual(game.counts[0], 1)
+        self.assertTrue(game.erase(0))
+        self.assertEqual((game.counts[0], game.moves), (0, 4))
 
     def test_erase_needs_a_bridge(self):
         game = make_game(RING)
@@ -191,17 +202,6 @@ class TestSaving(unittest.TestCase):
                     {**board, "history": [[2, 2, 2, 2]]}, {**board, "counts": "abcd"}):
             self.assertFalse(game.resume(bad), bad)
 
-    def test_load_progress_survives_a_missing_or_broken_file(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            self.assertEqual(load_progress(path), {})
-            path.write_text("not json", encoding="utf-8")
-            self.assertEqual(load_progress(path), {})
-            path.write_text("[1]", encoding="utf-8")
-            self.assertEqual(load_progress(path), {})
-            path.write_text('{"level": 3}', encoding="utf-8")
-            self.assertEqual(load_progress(path), {"level": 3})
-
     def test_is_valid_rejects_too_many_bridges_and_crossings(self):
         net = get_net(CROSS)
         self.assertTrue(is_valid(net, (0, 0)))
@@ -212,32 +212,6 @@ class TestSaving(unittest.TestCase):
 
 
 class TestDamagedFiles(unittest.TestCase):
-    def read(self, text):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "progress.json"
-            path.write_text(text, encoding="utf-8")
-            return load_progress(path)
-
-    def test_a_level_that_is_not_a_whole_number_is_left_out(self):
-        for text in ('{"level": 2.5}', '{"level": true}', '{"level": "3"}', '{"level": null}', '{"level": [1]}'):
-            self.assertNotIn("level", self.read(text), text)
-        self.assertEqual(self.read('{"level": 4}')["level"], 4)
-
-    def test_stars_that_are_not_a_dictionary_are_left_out(self):
-        for text in ('{"stars": 3}', '{"stars": [1, 2]}', '{"stars": "x"}', '{"stars": null}'):
-            self.assertNotIn("stars", self.read(text), text)
-
-    def test_only_whole_stars_from_1_to_3_by_level_are_kept(self):
-        stars = self.read('{"stars": {"1": 3, "2": 2.5, "x": 1, "3": true, "4": 0, "5": 4, "6": "2", "7": 1}}')["stars"]
-        self.assertEqual(stars, {"1": 3, "7": 1})
-
-    def test_the_app_starts_with_a_damaged_file(self):
-        for text in ('{"level": 2.5, "stars": 3}', '{"level": true}', '{"stars": {"1": 1e999}}'):
-            progress = self.read(text)
-            level = progress.get("level")
-            self.assertTrue(level is None or level in range(1, 101))
-            self.assertIsInstance(progress.get("stars", {}), dict)
-
     def test_a_damaged_board_does_not_fit_and_does_not_crash(self):
         game = make_game(RING)
         board = game.get_board()
@@ -250,54 +224,148 @@ class TestDamagedFiles(unittest.TestCase):
         self.assertTrue(game.resume({**board, "moves": 4}))
 
 
-class TestEraseQuestion(unittest.TestCase):
+class TestWindow(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(self.root.destroy)
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / "progress.json"
+        self.app = App(self.root, self.path)
+
+    def press(self, key):
+        self.app.on_key(SimpleNamespace(keysym=key, keycode=0))
+
+
+class TestEraseQuestion(TestWindow):
     """The E key asks first. Any other key or click takes the question back."""
 
-    def make_app(self):
-        app = SimpleNamespace(message="", erased=0, themes=0, drawn=0, game=make_game(RING), hint=None)
-        app.cancel_erase = lambda: App.cancel_erase(app)
-        app.draw_numbers = lambda: setattr(app, "drawn", app.drawn + 1)
-        app.erase_progress = lambda: setattr(app, "erased", app.erased + 1)
-        app.toggle_theme = lambda: setattr(app, "themes", app.themes + 1)
-        app.draw = app.draw_board = app.show_hint = app.save_board = lambda: None
-        app.open_level = lambda level=None: None
-        app.canvas = SimpleNamespace(gettags=lambda tag: ("switch",))
-        return app
-
-    def press(self, app, name):
-        App.on_key(app, SimpleNamespace(keysym=name, keycode=0))
+    def setUp(self):
+        super().setUp()
+        self.app.progress["stars"] = {"1": 3}
 
     def test_two_e_erase(self):
-        app = self.make_app()
-        self.press(app, "e")
-        self.assertEqual(app.message, TIPS["erase"])
-        self.press(app, "e")
-        self.assertEqual(app.erased, 1)
+        self.press("e")
+        self.assertEqual(self.app.message, TIPS["erase"])
+        self.press("e")
+        self.assertNotIn("stars", self.app.progress)
 
     def test_shift_before_e_keeps_the_question(self):
-        app = self.make_app()
-        self.press(app, "e")
-        self.press(app, "Shift_L")
-        self.assertEqual(app.message, TIPS["erase"])
-        self.press(app, "E")
-        self.assertEqual(app.erased, 1)
+        self.press("e")
+        self.press("Shift_L")
+        self.assertEqual(self.app.message, TIPS["erase"])
+        self.press("E")
+        self.assertNotIn("stars", self.app.progress)
 
     def test_another_key_takes_the_question_back(self):
         for name in ("t", "h", "u", "left", "r", "x"):
-            app = self.make_app()
-            self.press(app, "e")
-            self.press(app, name)
-            self.assertNotEqual(app.message, TIPS["erase"], name)
-            self.press(app, "e")
-            self.assertEqual(app.erased, 0, name)
+            self.press("e")
+            self.press(name)
+            self.assertNotEqual(self.app.message, TIPS["erase"], name)
+            self.press("e")
+            self.assertIn("stars", self.app.progress, name)
+            self.press("x")
 
     def test_a_click_takes_the_question_back(self):
-        app = self.make_app()
-        self.press(app, "e")
-        App.on_press(app, SimpleNamespace(x=0, y=0))
-        self.assertEqual(app.themes, 1)
-        self.press(app, "e")
-        self.assertEqual(app.erased, 0)
+        self.press("e")
+        self.app.on_press(SimpleNamespace(x=0, y=0))
+        self.press("e")
+        self.assertIn("stars", self.app.progress)
+
+
+class TestApp(TestWindow):
+    def drag(self, link):
+        """Drags from the first island of a link toward the second one."""
+        a, b = self.app.game.net.ends[link]
+        x, y = self.app.places[a]
+        self.app.on_press(SimpleNamespace(x=x, y=y))
+        end = SimpleNamespace(x=x + (self.app.places[b][0] - x) * 0.9, y=y + (self.app.places[b][1] - y) * 0.9)
+        self.app.on_drag(end)
+        self.app.on_release(end)
+
+    def test_a_move_stays_when_the_player_leaves_the_level_and_comes_back(self):
+        self.drag(0)
+        counts = self.app.game.counts
+        self.assertEqual(sum(counts), 1)
+        self.press("right")
+        self.assertEqual(self.app.game.level, 2)
+        self.press("left")
+        self.assertEqual((self.app.game.level, self.app.game.counts), (1, counts))
+        self.assertEqual(self.app.game.moves, 1)
+
+    def click_bridge(self, link):
+        a, b = self.app.game.net.ends[link]
+        (x0, y0), (x1, y1) = self.app.places[a], self.app.places[b]
+        click = SimpleNamespace(x=(x0 + x1) / 2, y=(y0 + y1) / 2)
+        self.app.on_press(click)
+        self.app.on_release(click)
+
+    def open_link_for_a_pair(self, wanted):
+        """Opens the first level with a link that the solution gives this many bridges and whose
+        islands both have room for two, and returns the link."""
+        for number, level in enumerate(LEVELS_LIST, 1):
+            game = Game(number, LEVELS_LIST)
+            for link, (a, b) in enumerate(game.net.ends):
+                if game.get_solution()[link] == wanted and min(game.net.need[a], game.net.need[b]) >= 2:
+                    self.app.open_level(number)
+                    return link
+
+    def test_the_hint_for_a_pair_with_one_bridge_too_many_takes_off_one(self):
+        link = self.open_link_for_a_pair(1)
+        g = self.app.game
+        g.build(link)
+        g.build(link)
+        self.press("h")
+        self.assertEqual(self.app.hint, (link, -1))
+        self.assertEqual(self.app.message, TIPS["remove_one"])
+        self.click_bridge(link)
+        self.assertEqual(g.counts[link], 1)
+        self.press("h")
+        self.assertNotEqual(self.app.hint, (link, -1))
+
+    def test_the_hint_for_a_pair_that_is_not_in_the_solution_takes_two_clicks(self):
+        link = self.open_link_for_a_pair(0)
+        g = self.app.game
+        g.build(link)
+        self.press("h")
+        self.assertEqual(self.app.message, TIPS["remove"])
+        g.build(link)
+        self.press("h")
+        self.assertEqual(self.app.message, TIPS["remove_both"])
+        self.click_bridge(link)
+        self.assertEqual(g.counts[link], 1)
+        self.click_bridge(link)
+        self.assertEqual(g.counts[link], 0)
+
+    def test_a_click_on_a_single_bridge_removes_it(self):
+        g = self.app.game
+        link = next(link for link, count in enumerate(g.get_solution()) if count)
+        g.build(link)
+        self.click_bridge(link)
+        self.assertEqual(g.counts[link], 0)
+
+    def test_no_bridge_is_drawn_under_the_pointer_after_a_click_removes_it(self):
+        g = self.app.game
+        link = next(link for link, count in enumerate(g.get_solution()) if count)
+        g.build(link)
+        self.click_bridge(link)
+        self.app.hover = None
+        self.app.draw_board()
+        empty = len(self.app.canvas.find_withtag("board"))
+        self.app.hover = (None, link)
+        self.app.draw_board()
+        self.assertEqual(len(self.app.canvas.find_withtag("board")), empty)
+
+    def test_an_old_file_with_a_board_is_read_as_the_board_of_its_level(self):
+        game = Game(3)
+        game.build(0)
+        path = Path(self.folder.name) / "old.json"
+        path.write_text(json.dumps({"level": 3, "board": game.get_board()}), encoding="utf-8")
+        app = App(tk.Toplevel(self.root), path)
+        self.assertEqual((app.game.level, app.game.counts), (3, game.counts))
 
 
 class TestSolver(unittest.TestCase):
@@ -514,12 +582,6 @@ class TestMakeLevels(unittest.TestCase):
         for (a, b), count in grow_bridges(random.Random(1), 12, 10, 20, 0.3).items():
             self.assertTrue(a[0] == b[0] or a[1] == b[1])
             self.assertIn(count, (1, 2))
-
-
-class TestKeys(unittest.TestCase):
-    def test_get_key_gives_the_name_of_the_key(self):
-        self.assertEqual(get_key(SimpleNamespace(keysym="U", keycode=0)), "u")
-        self.assertEqual(get_key(SimpleNamespace(keysym="Left", keycode=0)), "left")
 
 
 if __name__ == "__main__":

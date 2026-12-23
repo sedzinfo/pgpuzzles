@@ -14,7 +14,6 @@ import math
 import re
 import time
 import tkinter as tk
-import tkinter.font as tkfont
 from collections import namedtuple
 from pathlib import Path
 from types import SimpleNamespace
@@ -51,8 +50,6 @@ FRAME_MS = 15
 THEMES = {
     "dark": {
         **BASE_THEMES["dark"],
-        "frame": "#4f5870",
-        "board": "#0f1118",
         "cell": "#1a1e2a",
         "hover": "#262c3d",
         "cross": "#6b7490",
@@ -61,8 +58,6 @@ THEMES = {
     },
     "light": {
         **BASE_THEMES["light"],
-        "frame": "#8590a6",
-        "board": "#ffffff",
         "cell": "#eef1f7",
         "hover": "#dde3f0",
         "cross": "#8791a8",
@@ -77,18 +72,16 @@ TIPS = {
     "erase": ERASE_TIP,
 }
 
+# The rows of the Controls card. window.py adds the rows of T, E and Esc after them.
 CONTROLS = [
     (["Click"], "Fill a cell"),
-    (["Right"], "Mark empty"),
+    (["Right click"], "Mark empty"),
     (["Drag"], "A whole line"),
     (["U"], "Undo"),
     (["H"], "Hint"),
     (["R"], "Restart level"),
     (["←", "→"], "Other level"),
     (["M"], "Fill or mark"),
-    (["T"], "Theme"),
-    (["E"], "Erase progress"),
-    (["Esc"], "Quit"),
 ]
 
 # A level: its name, its picture as a tuple of rows of # and ., and how hard it is.
@@ -375,8 +368,8 @@ class Game:
     def hint(self):
         """Sets a cell that logic decides now, and returns a Hint, or None if the level is cleared.
 
-        If a cell is wrong, it sets that one right. Otherwise it looks for the first row or column
-        where the cells that are known decide one more. It costs a star.
+        If a cell is wrong, it sets that one right. Otherwise it looks for the row or column where
+        the cells that are known decide the most cells, and sets the first of them. It costs a star.
         """
         if self.won:
             return None
@@ -400,17 +393,25 @@ class Game:
         return hint._replace(value=self.grid[hint.row][hint.column])
 
     def find_deduction(self):
-        """Returns a Hint for the first cell that one line decides, rows first, or None."""
+        """Returns a Hint for the first cell of the line that decides the most cells now, or None.
+
+        Rows come before columns, and a lower line before a higher one, when two lines decide as many.
+        """
+        best, found = 0, None
         for kind in ("row", "column"):
             for index in range(self.rows if kind == "row" else self.columns):
                 line = self.get_line(kind, index)
                 clues = (self.row_clues if kind == "row" else self.column_clues)[index]
                 new = solve_line(clues, line)
-                for place, (old, cell) in enumerate(zip(line, new)):
-                    if old != cell:
-                        row, column = (index, place) if kind == "row" else (place, index)
-                        return Hint(row, column, cell, (kind, index))
-        return None
+                decided = count_decided(line, new)
+                if decided > best:
+                    best, found = decided, (kind, index, line, new)
+        if found is None:
+            return None
+        kind, index, line, new = found
+        place = next(place for place, (old, cell) in enumerate(zip(line, new)) if old != cell)
+        row, column = (index, place) if kind == "row" else (place, index)
+        return Hint(row, column, new[place], (kind, index))
 
     def next_level(self):
         """Starts the next level if this one is cleared. After the last level comes the first."""
@@ -464,15 +465,14 @@ class App(GameWindow):
         self.make_side_layout(BOARD_WIDTH, BOARD_HEIGHT)
 
     def make_fonts(self):
+        """Makes the fonts of the window, and empties the cache of the clue fonts."""
         super().make_fonts()
         self.clue_fonts = {}
 
     def get_clue_font(self, size):
         """Returns the font of the numbers beside the grid, for this size at 100%."""
         if size not in self.clue_fonts:
-            self.clue_fonts[size] = tkfont.Font(
-                root=self.root, family=self.family, size=-self.scale(size), weight="bold"
-            )
+            self.clue_fonts[size] = self.make_font(size, "bold")
         return self.clue_fonts[size]
 
     def place_board(self):
@@ -611,6 +611,9 @@ class App(GameWindow):
             return
         if key == "m":
             self.set_tool(MARKED if self.tool == FILLED else FILLED)
+        elif g.stroke is not None and key in ("left", "right", "u", "backspace", "h"):
+            # These wait until the button is released, so the stroke is not cut off.
+            return
         elif key in ("left", "right"):
             self.open_level(g.level + (1 if key == "right" else -1))
         elif g.won:
@@ -748,7 +751,7 @@ class App(GameWindow):
                 left + half / 2, (top + bottom) / 2, text=name.capitalize(),
                 fill=k["board"] if chosen else k["text"], font=f["key"], tags=tags,
             )
-        self.draw_controls(CONTROLS, 46, 22.5, 76)
+        self.draw_controls(CONTROLS, 46, 22.5, 96)
         self.draw_theme_switch()
         self.draw_guides()
 

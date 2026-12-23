@@ -25,24 +25,25 @@ Run it in the top folder of the repository, or start the game from the launcher 
 | Key | Action |
 |---|---|
 | Drag | from an island toward a neighbor: build a bridge to it. Drag again for a double bridge, and a third time to remove them |
-| Click | on a bridge: remove it |
+| Click | on a bridge: take one bridge off (a double bridge keeps one) |
 | U or Backspace | take back a move |
 | H | show a bridge to build or to remove |
-| R | restart the level |
-| Left / Right | go to the level before or after this one |
+| R | restart the level at once and drop its saved bridges |
+| Left / Right | go to the level before or after this one; each level keeps its bridges |
 | Space or Enter | go to the next level when this one is cleared |
 | T | switch between the light and dark theme |
-| E | erase your stars and start again from level 1 (press it twice) |
+| E | erase your stars and all saved bridges, and start again from level 1 (press it twice) |
 | Esc | quit |
 
 An island that has its number takes no more bridges: remove one first. H shows the next bridge that
 you can be sure of from the bridges so far, and if one of yours can't be right, it shows that one
-to remove. H also works in the middle of a level.
+to remove. If only one bridge of a double bridge is too many, it says so, and a click takes off that
+one. If neither is right, it says to click twice. H also works in the middle of a level.
 
 A level starts with three stars. One goes out when you make more moves than 1.2 times the fewest
 possible, rounded up, one more beyond 1.6 times, rounded up, and one for each hint. The last star
-always stays. A move is a drag that builds a bridge, or a click or a third drag that removes the
-bridges of a link, so a double bridge takes two moves to build and one to remove. Moves that you take
+always stays. A move is a drag that builds a bridge, a click that takes one bridge off, or a third
+drag that removes a double bridge, so a double bridge takes two moves to build. Moves that you take
 back still count: a mistake costs the moves that it takes to put right. The fewest moves are the
 bridges of the solution. The number after the slash is how many moves you can make before the next
 star goes out. Asking for a hint again in the same position is free.
@@ -50,9 +51,10 @@ star goes out. Asking for a hint again in the same position is free.
 The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
 Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
 
-The game saves where you are in the file `.bridges.json` in your home folder: the level and its
-bridges as you left them, your best stars and the theme. The next time you start it, you go on from
-there. To start again from level 1 without your stars, press E twice; the theme stays.
+The game saves where you are in the file `.bridges.json` in your home folder: the level, the bridges
+of each level as you left them, your best stars and the theme. The next time you start it, you go on
+from there. A level that you clear starts again the next time. To start again from level 1 without
+your stars and bridges, press E twice; the theme stays.
 
 ## Windows executable
 

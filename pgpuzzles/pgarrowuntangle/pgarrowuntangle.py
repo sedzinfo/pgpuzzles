@@ -4,23 +4,22 @@ Click an arrow to slide it off the board the way its head points. It leaves only
 stands in its way; if something does, it bumps into it and you lose a life.
 
 Run it with `python -m pgpuzzles.pgarrowuntangle` in the top folder of the repository. It needs only
-the Python standard library and pgpuzzles/helpers.py. With `--smoke-test` it plays by itself for a
+the Python standard library, pgpuzzles/helpers.py and pgpuzzles/window.py. With `--smoke-test` it plays by itself for a
 few seconds and closes, as the build workflow runs it.
 """
 
 import functools
 import math
 import random
-import sys
 import time
 import tkinter as tk
-import tkinter.font as tkfont
+from pathlib import Path
 from types import SimpleNamespace
 
-from pgpuzzles.helpers import (
-    create_round_rect, enable_dpi_awareness, get_key, get_monitor, get_system_theme, mix_color,
-    pick_font_family, set_title_bar,
-)
+from pgpuzzles.helpers import create_round_rect, get_key, mix_color
+from pgpuzzles.window import BASE_THEMES, GAP, INSET, PAD, Window, catch_errors, run_game
+
+PROGRESS_FILE = Path.home() / ".arrowuntangle.json"
 
 DIRECTIONS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 LIVES = 3
@@ -37,11 +36,6 @@ MOST_BOARDS = 100
 
 # The layout in pixels at 100% size. The window scales it to suit the screen.
 BOARD = 600
-INSET = 18
-PAD = 22
-GAP = 20
-SIDE = 200
-DESIGN_HEIGHT = 2 * PAD + BOARD + 2 * INSET
 
 # Animations: arrows leave at OUT_SPEED cells a second; a blocked arrow moves to what stops it
 # and back at BUMP_SPEED cells a second.
@@ -51,49 +45,24 @@ FRAME_MS = 15
 
 THEMES = {
     "dark": {
-        "page": "#1b1e28",
-        "card": "#252a36",
-        "shadow": "#13151c",
-        "frame": "#4f5870",
-        "board": "#0f1118",
+        **BASE_THEMES["dark"],
         "dot": "#2c3140",
-        "line": "#323848",
-        "keycap": "#343a49",
-        "keyedge": "#1e222c",
-        "track": "#3a4052",
-        "knob": "#1b1e28",
-        "text": "#eceef4",
-        "muted": "#8a91a6",
         "ink": "#d9dde8",
-        "accent": "#f5c542",
         "error": "#ff6b5e",
     },
     "light": {
-        "page": "#dfe3ec",
-        "card": "#f7f8fb",
-        "shadow": "#c6ccd9",
-        "frame": "#8590a6",
-        "board": "#ffffff",
+        **BASE_THEMES["light"],
         "dot": "#d5dae4",
-        "line": "#e3e6ee",
-        "keycap": "#e4e8f0",
-        "keyedge": "#c9cfdb",
-        "track": "#c3c9d6",
-        "knob": "#ffffff",
-        "text": "#1c2030",
-        "muted": "#5f677c",
         "ink": "#1c2030",
-        "accent": "#d9480f",
         "error": "#e03131",
     },
 }
 
+# The rows of the Controls card. window.py adds the rows of T and Esc after them.
 CONTROLS = [
     (["Click"], "Free an arrow"),
     (["H"], "Hint"),
     (["R"], "Restart level"),
-    (["T"], "Theme"),
-    (["Esc"], "Quit"),
 ]
 
 
@@ -429,49 +398,31 @@ def get_heading(path, position):
     return x1 - x0, y1 - y0
 
 
-class App:
+class App(Window):
     """The window: draws the game and passes the clicks and keys to it."""
 
-    def __init__(self, root, theme=None):
-        self.root = root
-        self.game = Game()
-        self.theme = theme or get_system_theme()
+    THEMES = THEMES
+    TITLE = "Arrow Untangle"
+    FONTS = {"heart": (26, "normal")}
+
+    def __init__(self, root, progress_file=None):
+        super().__init__(root, progress_file)
+        level = self.progress.get("level", 1)
+        self.game = Game(level if level >= 1 else 1)
         self.animations = []
         self.animation_id = None
         self.hover = None
         self.hinted = None
-        # Size the window to about two thirds of the screen height, never larger than fits.
-        screen_left, screen_top, screen_width, screen_height = get_monitor(root)
-        dpi = root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1.0
-        design_width = 2 * PAD + SIDE + GAP + BOARD + 2 * INSET
-        largest = min(
-            (screen_height - 90 * dpi) / DESIGN_HEIGHT, (screen_width - 40 * dpi) / design_width
-        )
-        self.u = max(0.6, min(largest, max(dpi, 0.7 * screen_height / DESIGN_HEIGHT)))
-        self.make_layout()
-        self.make_fonts()
-        root.title("Arrow Untangle")
-        root.resizable(False, False)
-        left = screen_left + max(0, (screen_width - self.width) // 2)
-        top = screen_top + max(0, (screen_height - self.height - round(80 * dpi)) // 2)
-        root.geometry(f"+{left}+{top}")
-        self.canvas = tk.Canvas(
-            root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
-        )
-        self.canvas.pack()
+        self.open_window(*self.get_design_size(BOARD, BOARD))
         self.canvas.bind("<Button-1>", self.on_click)
         self.canvas.bind("<Motion>", self.on_move)
         root.bind("<Key>", self.on_key)
         self.apply_theme()
 
-    def scale(self, value):
-        """Returns a length of the layout at 100% size in pixels of this window."""
-        return round(value * self.u)
-
     def make_layout(self):
         """Works out the size of the window and where each part goes."""
         s = self.scale
-        pad, gap, side = s(PAD), s(GAP), s(SIDE)
+        pad, gap, side = s(PAD), s(GAP), s(self.SIDE)
         self.inset = s(INSET)
         self.board_px = s(BOARD)
         self.card_box = (
@@ -493,37 +444,6 @@ class App:
 
     def set_cell(self):
         self.cell = self.board_px / self.game.size
-
-    def make_fonts(self):
-        family = pick_font_family(self.root)
-
-        def font(size, weight="normal"):
-            # A negative size is in pixels, so text scales with the rest of the window.
-            return tkfont.Font(root=self.root, family=family, size=-self.scale(size), weight=weight)
-
-        self.fonts = {
-            "title": font(26, "bold"),
-            "label": font(11, "bold"),
-            "big": font(30, "bold"),
-            "value": font(22, "bold"),
-            "heart": font(26),
-            "body": font(13),
-            "small": font(12),
-            "key": font(11, "bold"),
-            "overlay": font(26, "bold"),
-        }
-
-    def apply_theme(self):
-        self.colors = THEMES[self.theme]
-        self.root.configure(bg=self.colors["page"])
-        self.canvas.configure(bg=self.colors["page"])
-        set_title_bar(self.root, self.theme == "dark")
-        self.draw_static()
-        self.draw()
-
-    def toggle_theme(self):
-        self.theme = "light" if self.theme == "dark" else "dark"
-        self.apply_theme()
 
     def get_cell(self, x, y):
         """Returns the cell of the board under a point of the window, or None."""
@@ -562,11 +482,9 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
-        if key == "escape":
-            self.root.destroy()
-        elif key == "t":
-            self.toggle_theme()
-        elif key == "r":
+        if self.handle_key(key):
+            return
+        if key == "r":
             self.restart()
         elif key in ("space", "return"):
             if g.over:
@@ -611,6 +529,7 @@ class App:
 
     def next_level(self):
         self.game.next_level()
+        self.remember(level=self.game.level)
         self.reset_board()
 
     def reset_board(self):
@@ -677,47 +596,10 @@ class App:
         c.create_line(x0 + s(16), y0 + s(90), x1 - s(16), y0 + s(90), fill=k["line"], width=max(1, s(1)))
         c.create_text(x0 + s(16), y0 + s(104), text="ARROWS LEFT", fill=k["muted"], font=f["label"], anchor="nw")
 
-        # The keys, drawn as keycaps.
-        x0, y0, x1, y1 = self.keys_box
-        y = y0 + s(56)
-        for keys, action in CONTROLS:
-            x = x0 + s(16)
-            for key in keys:
-                width = max(s(22), f["key"].measure(key) + s(12))
-                create_round_rect(c, x, y - s(9), x + width, y + s(13), s(5), fill=k["keyedge"], outline="")
-                create_round_rect(c, x, y - s(11), x + width, y + s(11), s(5), fill=k["keycap"], outline="")
-                c.create_text(x + width / 2, y, text=key, fill=k["text"], font=f["key"])
-            c.create_text(x0 + s(76), y, text=action, fill=k["muted"], font=f["small"], anchor="w")
-            y += s(34)
-
-        # The theme switch: the whole card is clickable.
-        x0, y0, x1, y1 = self.switch_box
-        self.draw_card(self.switch_box, tags="switch")
-        middle_y = (y0 + y1) // 2
-        c.create_text(
-            x0 + s(16), middle_y, text="Dark mode", fill=k["text"], font=f["body"], anchor="w", tags="switch"
-        )
-        dark = self.theme == "dark"
-        track1 = x1 - s(16)
-        track0 = track1 - s(44)
-        create_round_rect(
-            c, track0, middle_y - s(12), track1, middle_y + s(12), s(12),
-            fill=k["muted"] if dark else k["track"], outline="", tags="switch",
-        )
-        knob = track1 - s(12) if dark else track0 + s(12)
-        c.create_oval(
-            knob - s(9), middle_y - s(9), knob + s(9), middle_y + s(9),
-            fill=k["knob"], outline="", tags="switch",
-        )
+        self.draw_controls(CONTROLS, 56, 34, 76)
+        self.draw_theme_switch()
         c.tag_bind("switch", "<Enter>", lambda event: self.canvas.configure(cursor="hand2"))
         c.tag_bind("switch", "<Leave>", lambda event: self.canvas.configure(cursor=""))
-
-    def draw_card(self, box, tags=()):
-        """Draws a card: a rounded panel with a soft shadow below it."""
-        x0, y0, x1, y1 = box
-        s = self.scale
-        create_round_rect(self.canvas, x0, y0 + s(3), x1, y1 + s(3), s(12), fill=self.colors["shadow"], outline="", tags=tags)
-        create_round_rect(self.canvas, x0, y0, x1, y1, s(12), fill=self.colors["card"], outline="", tags=tags)
 
     def to_xy(self, col, row):
         """Returns the point of the window at the middle of a cell, which may be fractional."""
@@ -837,13 +719,7 @@ class App:
 
 def run_smoke_test(root, app):
     """Clicks and presses keys by itself for a few seconds, then closes; returns the errors met."""
-    errors = []
-
-    def report(kind, error, trace):
-        errors.append(error)
-        root.destroy()
-
-    root.report_callback_exception = report
+    errors = catch_errors(root)
     keys = ["h", "t", "space", "h", "r", "t"]
 
     def press(count=0):
@@ -860,25 +736,11 @@ def run_smoke_test(root, app):
             root.destroy()
 
     root.after(500, press)
-    root.after(30000, root.destroy)
     return errors
 
 
 def main():
-    # The build workflow starts the .exe with --smoke-test: any error makes the exit code 1.
-    smoke_test = "--smoke-test" in sys.argv
-    enable_dpi_awareness()
-    try:
-        root = tk.Tk()
-        app = App(root)
-        errors = run_smoke_test(root, app) if smoke_test else []
-        root.mainloop()
-    except Exception:
-        if smoke_test:
-            sys.exit(1)
-        raise
-    if errors:
-        sys.exit(1)
+    run_game(App, run_smoke_test, PROGRESS_FILE)
 
 
 if __name__ == "__main__":
