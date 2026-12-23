@@ -62,7 +62,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Slide Out in the dark theme: a 7 × 7 board with the red key block, and a hint that shows in dashed lines where to slide it" width="49%"> <img src="screenshots/light.png" alt="Slide Out in the light theme: a 6 × 6 board with a gray wall, and a chosen blue block with a dark outline" width="49%">
+<img src="../../screenshots/pgslideout-dark.png" alt="Slide Out in the dark theme: a 7 × 7 board with the red key block, and a hint that shows in dashed lines where to slide it" width="49%"> <img src="../../screenshots/pgslideout-light.png" alt="Slide Out in the light theme: a 6 × 6 board with a gray wall, and a chosen blue block with a dark outline" width="49%">
 
 ## Development
 

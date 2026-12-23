@@ -46,7 +46,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Blockfall in the dark theme" width="49%"> <img src="screenshots/light.png" alt="Blockfall in the light theme" width="49%">
+<img src="../../screenshots/pgblockfall-dark.png" alt="Blockfall in the dark theme" width="49%"> <img src="../../screenshots/pgblockfall-light.png" alt="Blockfall in the light theme" width="49%">
 
 ## Development
 

@@ -46,7 +46,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Arrow Untangle in the dark theme" width="49%"> <img src="screenshots/light.png" alt="Arrow Untangle in the light theme, with a blocked arrow in red and a hint in orange" width="49%">
+<img src="../../screenshots/pgarrowuntangle-dark.png" alt="Arrow Untangle in the dark theme" width="49%"> <img src="../../screenshots/pgarrowuntangle-light.png" alt="Arrow Untangle in the light theme, with a blocked arrow in red and a hint in orange" width="49%">
 
 ## Development
 

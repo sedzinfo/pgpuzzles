@@ -62,7 +62,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Slide Tiles in the dark theme: a frame of 4 by 4 tiles in a wash of colors from teal to pink, with the gap in the second row and the next tile to slide marked in orange" width="49%"> <img src="screenshots/light.png" alt="Slide Tiles in the light theme: the same kind of frame in deeper colors, with a small dot on the tiles that are in their place" width="49%">
+<img src="../../screenshots/pgslidetiles-dark.png" alt="Slide Tiles in the dark theme: a frame of 4 by 4 tiles in a wash of colors from teal to pink, with the gap in the second row and the next tile to slide marked in orange" width="49%"> <img src="../../screenshots/pgslidetiles-light.png" alt="Slide Tiles in the light theme: the same kind of frame in deeper colors, with a small dot on the tiles that are in their place" width="49%">
 
 ## Development
 

@@ -63,7 +63,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Liquid Sort in the dark theme: a tube pours into another one, between tubes with hidden layers, a wrapped tube and two tubes with vines" width="49%"> <img src="screenshots/light.png" alt="Liquid Sort in the light theme, with a hint in orange, a wrapped tube and a finished tube with a cork" width="49%">
+<img src="../../screenshots/pgliquidsort-dark.png" alt="Liquid Sort in the dark theme: a tube pours into another one, between tubes with hidden layers, a wrapped tube and two tubes with vines" width="49%"> <img src="../../screenshots/pgliquidsort-light.png" alt="Liquid Sort in the light theme, with a hint in orange, a wrapped tube and a finished tube with a cork" width="49%">
 
 ## Development
 

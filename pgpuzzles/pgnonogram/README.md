@@ -70,7 +70,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Nonogram in the dark theme: a 10 × 8 level with some cells filled in blue and others marked with a cross, and a hint ringed in yellow" width="49%"> <img src="screenshots/light.png" alt="Nonogram in the light theme: a 9 × 9 level with some cells filled in blue and others marked, and a hint ringed in orange" width="49%">
+<img src="../../screenshots/pgnonogram-dark.png" alt="Nonogram in the dark theme: a 10 × 8 level with some cells filled in blue and others marked with a cross, and a hint ringed in yellow" width="49%"> <img src="../../screenshots/pgnonogram-light.png" alt="Nonogram in the light theme: a 9 × 9 level with some cells filled in blue and others marked, and a hint ringed in orange" width="49%">
 
 ## Development
 

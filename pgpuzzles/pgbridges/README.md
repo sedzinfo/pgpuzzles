@@ -62,7 +62,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Bridges in the dark theme: islands joined by bridges, finished islands in green, and a hint in orange between two islands that still need a bridge" width="49%"> <img src="screenshots/light.png" alt="Bridges in the light theme, with a dashed orange line while a bridge is being dragged between two islands" width="49%">
+<img src="../../screenshots/pgbridges-dark.png" alt="Bridges in the dark theme: islands joined by bridges, finished islands in green, and a hint in orange between two islands that still need a bridge" width="49%"> <img src="../../screenshots/pgbridges-light.png" alt="Bridges in the light theme, with a dashed orange line while a bridge is being dragged between two islands" width="49%">
 
 ## Development
 

@@ -81,8 +81,8 @@ python -m pgpuzzles.pgbridges
 
 Every push builds Puzzles.exe, which holds the launcher and all ten games and runs on Windows without
 Python. The GitHub Actions workflow [build-exe.yml](.github/workflows/build-exe.yml) runs the tests,
-builds the file with PyInstaller, checks that the launcher and each game open and play, and keeps it
-for 30 days. To download it, sign in to GitHub, and then:
+builds the file with [build_exe.ps1](build_exe.ps1), checks that the launcher and each game open and
+play, and keeps it for 30 days. To download it, sign in to GitHub, and then:
 
 1. Open the [successful builds](https://github.com/sedzinfo/pgpuzzles/actions/workflows/build-exe.yml?query=is%3Asuccess)
    and click the newest one.
@@ -109,19 +109,30 @@ info, then Run anyway. Some antivirus programs also block new unsigned programs 
 before. It is a single file that unpacks itself on start, so the first start can take a few seconds,
 and so can each game that the launcher starts.
 
-To build it yourself on Windows, in PowerShell in the top folder:
+To build it yourself on Windows, run [build_exe.ps1](build_exe.ps1) in PowerShell in the top folder:
 
 ```
-pip install pyinstaller
-$levels = Get-ChildItem pgpuzzles\*\levels.txt | ForEach-Object { "--add-data=$($_.FullName);pgpuzzles\$($_.Directory.Name)" }
-pyinstaller --onefile --windowed --paths . @levels --name Puzzles pgpuzzles\__main__.py
+.\build_exe.ps1
 ```
 
-The executable is written to dist\Puzzles.exe.
+If PowerShell says that running scripts is disabled, run
+`powershell -ExecutionPolicy Bypass -File .\build_exe.ps1` instead, with the same switches after it.
+
+It needs Python 3.9 or newer, as under Installation, and the internet the first time. It installs
+PyInstaller in a Python environment of its own in your temp folder, so your Python stays as it is,
+and writes Puzzles.exe in the top folder. Close Puzzles.exe before you build it again.
+
+- `-SmokeTest` then starts the launcher and each game, as the workflow does: they play by themselves
+  for a few seconds and close.
+- `-Python` builds with another Python, given by the path of its python.exe, such as
+  `-Python C:\Python313\python.exe`.
+- `-CompileBootloader` compiles the start-up code of the .exe, as the workflow does, instead of using
+  the one that comes with PyInstaller, which antivirus programs flag more often. It needs a C
+  compiler, such as Visual Studio Build Tools, and the internet each time.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="The launcher in the dark theme: a card for each of the ten games, with the level and the stars of the games that were played, and Liquid Sort chosen" width="49%"> <img src="screenshots/light.png" alt="The launcher in the light theme" width="49%">
+<img src="screenshots/launcher-dark.png" alt="The launcher in the dark theme: a card for each of the ten games, with the level and the stars of the games that were played, and Liquid Sort chosen" width="49%"> <img src="screenshots/launcher-light.png" alt="The launcher in the light theme" width="49%">
 
 The pictures of the games follow your GitHub theme, dark or light. The README of each game shows both.
 
@@ -129,70 +140,70 @@ The pictures of the games follow your GitHub theme, dark or light. The README of
   <tr>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgarrowuntangle"><b>Arrow Untangle</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgarrowuntangle/screenshots/dark.png">
-        <img src="pgpuzzles/pgarrowuntangle/screenshots/light.png" alt="Arrow Untangle: a board of arrows" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgarrowuntangle-dark.png">
+        <img src="screenshots/pgarrowuntangle-light.png" alt="Arrow Untangle: a board of arrows" width="100%">
       </picture>
     </td>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgblockfall"><b>Blockfall</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgblockfall/screenshots/dark.png">
-        <img src="pgpuzzles/pgblockfall/screenshots/light.png" alt="Blockfall: a game in play, with the held shape, the next shapes and the score at the sides" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgblockfall-dark.png">
+        <img src="screenshots/pgblockfall-light.png" alt="Blockfall: a game in play, with the held shape, the next shapes and the score at the sides" width="100%">
       </picture>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgbridges"><b>Bridges</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgbridges/screenshots/dark.png">
-        <img src="pgpuzzles/pgbridges/screenshots/light.png" alt="Bridges: islands joined by bridges, with more bridges still to place" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgbridges-dark.png">
+        <img src="screenshots/pgbridges-light.png" alt="Bridges: islands joined by bridges, with more bridges still to place" width="100%">
       </picture>
     </td>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pglaser"><b>Laser</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pglaser/screenshots/dark.png">
-        <img src="pgpuzzles/pglaser/screenshots/light.png" alt="Laser: red and blue beams across a grid with mirrors, a splitter, walls and dark cells" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pglaser-dark.png">
+        <img src="screenshots/pglaser-light.png" alt="Laser: red and blue beams across a grid with mirrors, a splitter, walls and dark cells" width="100%">
       </picture>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgliquidsort"><b>Liquid Sort</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgliquidsort/screenshots/dark.png">
-        <img src="pgpuzzles/pgliquidsort/screenshots/light.png" alt="Liquid Sort: tubes of colored layers, one of them wrapped" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgliquidsort-dark.png">
+        <img src="screenshots/pgliquidsort-light.png" alt="Liquid Sort: tubes of colored layers, one of them wrapped" width="100%">
       </picture>
     </td>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgminefield"><b>Minefield</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgminefield/screenshots/dark.png">
-        <img src="pgpuzzles/pgminefield/screenshots/light.png" alt="Minefield: a grid in play, with open numbers and a hint that marks a safe cell" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgminefield-dark.png">
+        <img src="screenshots/pgminefield-light.png" alt="Minefield: a grid in play, with open numbers and a hint that marks a safe cell" width="100%">
       </picture>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgnonogram"><b>Nonogram</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgnonogram/screenshots/dark.png">
-        <img src="pgpuzzles/pgnonogram/screenshots/light.png" alt="Nonogram: a level with some cells filled in blue, others marked, and a hint ringed" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgnonogram-dark.png">
+        <img src="screenshots/pgnonogram-light.png" alt="Nonogram: a level with some cells filled in blue, others marked, and a hint ringed" width="100%">
       </picture>
     </td>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgpipeconnect"><b>Pipe Connect</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgpipeconnect/screenshots/dark.png">
-        <img src="pgpuzzles/pgpipeconnect/screenshots/light.png" alt="Pipe Connect: a board on which some of the colors are joined by pipes" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgpipeconnect-dark.png">
+        <img src="screenshots/pgpipeconnect-light.png" alt="Pipe Connect: a board on which some of the colors are joined by pipes" width="100%">
       </picture>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgslideout"><b>Slide Out</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgslideout/screenshots/dark.png">
-        <img src="pgpuzzles/pgslideout/screenshots/light.png" alt="Slide Out: a board of blocks with the red key block" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgslideout-dark.png">
+        <img src="screenshots/pgslideout-light.png" alt="Slide Out: a board of blocks with the red key block" width="100%">
       </picture>
     </td>
     <td align="center" valign="top" width="50%"><a href="pgpuzzles/pgslidetiles"><b>Slide Tiles</b></a><br>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="pgpuzzles/pgslidetiles/screenshots/dark.png">
-        <img src="pgpuzzles/pgslidetiles/screenshots/light.png" alt="Slide Tiles: a frame of 4 by 4 numbered tiles in a wash of colors" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/pgslidetiles-dark.png">
+        <img src="screenshots/pgslidetiles-light.png" alt="Slide Tiles: a frame of 4 by 4 numbered tiles in a wash of colors" width="100%">
       </picture>
     </td>
   </tr>
@@ -207,7 +218,11 @@ Each game is a folder of the package [pgpuzzles](pgpuzzles), with these parts:
 - its levels, `levels.txt`, and `make_levels.py`, which makes them (Arrow Untangle makes its levels
   as you play, and Blockfall has none);
 - `__main__.py`, so that `python -m pgpuzzles.pgbridges` starts it;
-- its README and screenshots.
+- its README.
+
+Their screenshots are in [screenshots](screenshots), named after the folder of the game and the
+theme, such as `pgbridges-dark.png` and `pgbridges-light.png`. Those of the launcher are
+`launcher-dark.png` and `launcher-light.png`.
 
 What the games share is in [helpers.py](pgpuzzles/helpers.py): colors, shapes, fonts, the theme of
 the system, the monitor under the mouse pointer, the keys and the saved progress. A fix there reaches

@@ -65,7 +65,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Laser in the dark theme: red and blue beams glow across a grid with mirrors, a splitter, walls and dark cells, and a hint marks one mirror" width="49%"> <img src="screenshots/light.png" alt="Laser in the light theme: the same level with solid beams, one of them reaching a dark cell that turns red" width="49%">
+<img src="../../screenshots/pglaser-dark.png" alt="Laser in the dark theme: red and blue beams glow across a grid with mirrors, a splitter, walls and dark cells, and a hint marks one mirror" width="49%"> <img src="../../screenshots/pglaser-light.png" alt="Laser in the light theme: the same level with solid beams, one of them reaching a dark cell that turns red" width="49%">
 
 ## Development
 

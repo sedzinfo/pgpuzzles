@@ -69,7 +69,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Minefield in the dark theme: a large grid in play, with open numbers, flags, a mine that was hit, and a hint that marks a safe cell and the two numbers that prove it" width="49%"> <img src="screenshots/light.png" alt="Minefield in the light theme, with a hint that marks a safe cell with a check mark and rings the number that proves it" width="49%">
+<img src="../../screenshots/pgminefield-dark.png" alt="Minefield in the dark theme: a large grid in play, with open numbers, flags, a mine that was hit, and a hint that marks a safe cell and the two numbers that prove it" width="49%"> <img src="../../screenshots/pgminefield-light.png" alt="Minefield in the light theme, with a hint that marks a safe cell with a check mark and rings the number that proves it" width="49%">
 
 ## Development
 

@@ -7,3 +7,6 @@ dist/
 *.spec
 # What pip writes beside the code for an installed copy (pip install -e .)
 *.egg-info/
+# What build_exe.ps1 writes in the top folder: Puzzles.exe on Windows, Puzzles on other systems
+/Puzzles.exe
+/Puzzles

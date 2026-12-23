@@ -56,7 +56,7 @@ without the launcher.
 
 ## Screenshots
 
-<img src="screenshots/dark.png" alt="Pipe Connect in the dark theme: ten of twelve colors are connected on the board of the last level, and an orange pipe is being drawn" width="49%"> <img src="screenshots/light.png" alt="Pipe Connect in the light theme: a smaller board with letters on the dots and four of seven colors connected" width="49%">
+<img src="../../screenshots/pgpipeconnect-dark.png" alt="Pipe Connect in the dark theme: ten of twelve colors are connected on the board of the last level, and an orange pipe is being drawn" width="49%"> <img src="../../screenshots/pgpipeconnect-light.png" alt="Pipe Connect in the light theme: a smaller board with letters on the dots and four of seven colors connected" width="49%">
 
 ## Development
 

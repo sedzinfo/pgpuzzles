@@ -6,6 +6,13 @@
   pgminefield, pgnonogram, pgpipeconnect, pgslideout, pgslidetiles), with a line in each README that
   points to pgpuzzles, which is on GitHub since 2026-12-22.
 - The launcher was tried only on Windows 11: try it on Linux and macOS on a real desktop.
+- Run `.\build_exe.ps1 -SmokeTest` on a Windows PC, in Windows PowerShell 5.1 and in PowerShell 7,
+  and check the first run of the build workflow that builds with build_exe.ps1.
+- On Linux, 7 tests of `TestWindow` in test_launcher.py fail with "'FakeProcess' object does not
+  support the context manager protocol": they replace `subprocess.Popen` with `FakeProcess`, and on
+  Linux `get_monitor()` in helpers.py runs xrandr with `subprocess.run()`, which uses `Popen` in a
+  `with`. Give `FakeProcess` `__enter__` and `__exit__`, or patch `get_monitor()` in these tests. On
+  Windows `get_monitor()` starts no program, so the build workflow doesn't see it.
 - helpers.py holds the helper functions, but the games still copy the rest of the window code:
   `THEMES` and the Dark mode switch, the Controls card, the E question (`cancel_erase()`), `main()`,
   the shape of `run_smoke_test()` and the `App` methods `apply_theme()`, `toggle_theme()` and
@@ -71,8 +78,8 @@
 - pgbridges.py still holds copies of these parts of pgliquidsort at commit 17593dc (271a869 in
   pgpuzzles), so that a later fix there can be copied over: the themes and the Dark mode switch, the
   Controls card, the layout of the window and `run_smoke_test()` (this one changed to play with drags).
-- The screenshots in pgpuzzles/pgbridges/screenshots/ show a level that was played by a script, not by
-  hand.
+- The screenshots, screenshots/pgbridges-dark.png and pgbridges-light.png, show a level that was
+  played by a script, not by hand.
 
 ## pglaser
 
