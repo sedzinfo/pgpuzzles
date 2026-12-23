@@ -267,6 +267,8 @@ class TestRunGame(unittest.TestCase):
         def play(root, app):
             raise RuntimeError("broken")
 
+        # The window that run_game() opened stays open when the app can't be made: close it here.
+        self.addCleanup(lambda: tk._default_root.destroy())
         with mock.patch.object(sys, "argv", ["game"]), mock.patch.object(window, "enable_dpi_awareness"):
             with mock.patch.object(StandInApp, "__init__", side_effect=RuntimeError("broken")):
                 with self.assertRaises(RuntimeError):
