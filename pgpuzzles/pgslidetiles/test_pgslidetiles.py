@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 from pgpuzzles.pgslidetiles.pgslidetiles import (
     LEVELS_FILE, Game, Level, count_line_conflicts, estimate_moves, find_route, follow_way, get_goal, get_key,
-    get_neighbors, is_solvable, load_progress, make_route, mix_color, read_level, read_levels, solve, swap_gap,
+    get_neighbors, is_solvable, load_progress, mix_color, read_level, read_levels, solve, swap_gap,
 )
 from pgpuzzles.pgslidetiles.make_levels import LEVELS, SMALL_LEVELS, get_aim, make_small_boards, scramble
 
@@ -405,6 +405,16 @@ class TestEraseQuestion(unittest.TestCase):
             press("x")
         press("e")
         press("e")
+        self.assertNotIn("stars", app.progress)
+
+    def test_shift_before_e_keeps_the_question(self):
+        app, tips = self.make_app()
+        press = lambda key: app.on_key(SimpleNamespace(keysym=key, keycode=0))
+        app.progress["stars"] = {"1": 3}
+        press("e")
+        press("Shift_L")
+        self.assertEqual(app.message, tips["erase"])
+        press("E")
         self.assertNotIn("stars", app.progress)
 
 

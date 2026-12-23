@@ -280,7 +280,8 @@ def main():
         write_level(Level(size, dict(zip(PIPES, pipes))), difficulty)
         for size, difficulty, pipes in pick_boards(boards)
     ]
-    LEVELS_FILE.write_text(HEADER + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    with LEVELS_FILE.open("w", encoding="utf-8", newline="\n") as file:
+        file.write(HEADER + "\n".join(lines) + "\n")
     print(f"{len(boards)} of {len(jobs)} boards are good. Wrote {len(lines)} levels to {LEVELS_FILE.name}.")
 
 

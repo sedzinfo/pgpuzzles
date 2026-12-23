@@ -85,6 +85,8 @@ read them. [make_levels.py](make_levels.py) makes this file in about three minut
 nice -n 10 python -m pgpuzzles.pgslidetiles.make_levels
 ```
 
+On Windows, `nice` does not exist: run `python -m pgpuzzles.pgslidetiles.make_levels` without it.
+
 Each level aims for a number of fewest moves, which rises from one level to the next: from 3 to 22
 over the 3 by 3 levels, and from 23 to 44 over the 4 by 4 levels. The difficulty is this number.
 It is exact, not an estimate, but it is not how hard a level feels: a board of 4 by 4 with few

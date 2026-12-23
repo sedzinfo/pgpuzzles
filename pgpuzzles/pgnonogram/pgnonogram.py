@@ -850,7 +850,7 @@ class App:
 
     def draw_static(self):
         """Draws what changes only with the theme or the level: the board, the cards and the labels."""
-        c, k, f, s, u = self.canvas, self.colors, self.fonts, self.scale, self.u
+        c, k, f, s = self.canvas, self.colors, self.fonts, self.scale
         c.delete("all")
         x0, y0, x1, y1 = self.card_box
         create_round_rect(c, x0, y0 + s(4), x1, y1 + s(4), s(16), fill=k["shadow"], outline="")

@@ -84,6 +84,8 @@ read them. [make_levels.py](make_levels.py) makes this file in about 20 minutes,
 nice -n 10 python -m pgpuzzles.pgslideout.make_levels
 ```
 
+On Windows, `nice` does not exist: run `python -m pgpuzzles.pgslideout.make_levels` without it.
+
 It deals random boards of three kinds (6 × 6, 6 × 6 with a wall and 7 × 7) and improves each one
 with small changes: a block put elsewhere, added, removed or slid. A change is kept if the board
 does not get easier, and now and then even if it does, so that the search does not get stuck.

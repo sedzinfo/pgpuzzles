@@ -5,7 +5,8 @@ them is, and picks one for every level, so that each level is at least as hard a
 The same SEED always gives the same levels.
 
 Run it with `nice -n 10 python -m pgpuzzles.pgbridges.make_levels` in the top folder of the
-repository. It uses WORKERS processes and takes a few minutes.
+repository. On Windows, run `python -m pgpuzzles.pgbridges.make_levels`, without
+`nice -n 10`. It uses WORKERS processes and takes a few minutes.
 """
 
 import random
@@ -236,7 +237,8 @@ def pick_boards():
 def main():
     started = time.time()
     lines = [f"{moves} {difficulty:.2f} {key}" for difficulty, moves, key in pick_boards()]
-    LEVELS_FILE.write_text(HEADER + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    with LEVELS_FILE.open("w", encoding="utf-8", newline="\n") as file:
+        file.write(HEADER + "\n" + "\n".join(lines) + "\n")
     print(f"Wrote {len(lines)} levels to {LEVELS_FILE.name} in {time.time() - started:.0f} seconds.")
 
 

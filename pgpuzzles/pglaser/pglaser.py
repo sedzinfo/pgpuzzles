@@ -613,7 +613,8 @@ class App:
     def on_key(self, event):
         g = self.game
         key = get_key(event)
-        if key != "e":
+        # Any key but a second E, or a modifier on its way to E, takes the question back.
+        if key != "e" and not key.startswith(("shift", "control", "alt", "caps")):
             self.cancel_erase()
         if key == "escape":
             self.root.destroy()

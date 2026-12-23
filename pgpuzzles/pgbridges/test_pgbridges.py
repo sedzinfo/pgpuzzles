@@ -274,6 +274,14 @@ class TestEraseQuestion(unittest.TestCase):
         self.press(app, "e")
         self.assertEqual(app.erased, 1)
 
+    def test_shift_before_e_keeps_the_question(self):
+        app = self.make_app()
+        self.press(app, "e")
+        self.press(app, "Shift_L")
+        self.assertEqual(app.message, TIPS["erase"])
+        self.press(app, "E")
+        self.assertEqual(app.erased, 1)
+
     def test_another_key_takes_the_question_back(self):
         for name in ("t", "h", "u", "left", "r", "x"):
             app = self.make_app()

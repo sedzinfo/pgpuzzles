@@ -115,6 +115,13 @@ class TestWindow(unittest.TestCase):
         patcher = mock.patch.object(launcher.subprocess, "Popen", start)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # On Linux get_monitor() runs xrandr through subprocess.run(), which would get the fake Popen
+        # above: these tests take the whole screen as the monitor, as get_monitor() does on Windows.
+        patcher = mock.patch.object(
+            launcher, "get_monitor", lambda root: (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.app = App(self.root, None)
 
     def tearDown(self):

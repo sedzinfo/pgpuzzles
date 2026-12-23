@@ -86,6 +86,8 @@ read them. [make_levels.py](make_levels.py) makes this file in under a minute:
 nice -n 10 python -m pgpuzzles.pglaser.make_levels
 ```
 
+On Windows, `nice` does not exist: run `python -m pgpuzzles.pglaser.make_levels` without it.
+
 `build()` makes a board that is already solved: it sends each beam across the grid, puts mirrors
 where the beam turns and a target where it ends, and then adds dark cells, decoy mirrors and walls
 where no beam goes. `make_board()` turns some of the mirrors the wrong way. It keeps the board only

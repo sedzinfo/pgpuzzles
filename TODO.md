@@ -8,11 +8,6 @@
 - The launcher was tried only on Windows 11: try it on Linux and macOS on a real desktop.
 - Run `.\build_exe.ps1 -SmokeTest` on a Windows PC, in Windows PowerShell 5.1 and in PowerShell 7,
   and check the first run of the build workflow that builds with build_exe.ps1.
-- On Linux, 7 tests of `TestWindow` in test_launcher.py fail with "'FakeProcess' object does not
-  support the context manager protocol": they replace `subprocess.Popen` with `FakeProcess`, and on
-  Linux `get_monitor()` in helpers.py runs xrandr with `subprocess.run()`, which uses `Popen` in a
-  `with`. Give `FakeProcess` `__enter__` and `__exit__`, or patch `get_monitor()` in these tests. On
-  Windows `get_monitor()` starts no program, so the build workflow doesn't see it.
 - helpers.py holds the helper functions, but the games still copy the rest of the window code:
   `THEMES` and the Dark mode switch, the Controls card, the E question (`cancel_erase()`), `main()`,
   the shape of `run_smoke_test()` and the `App` methods `apply_theme()`, `toggle_theme()` and
@@ -179,8 +174,6 @@
 - The hint sets the first cell that a line decides, rows first, which is not always the easiest one
   to find. It could pick the line with the most to give.
 - A line that is right does not mark its empty cells by itself.
-- pyflakes finds that the local variable `u` in pgnonogram.py (in `App.draw_static()`) is
-  never used. Decide whether to take it out.
 - R and the arrow keys act at once, also in the middle of a level, and the cells so far are lost.
 - The themes, the Dark mode switch, the Controls card and run_smoke_test() follow pgliquidsort at
   commit 271a869, but changed for this game. A later fix there can be copied over from that commit
@@ -251,8 +244,6 @@
 - The docstring of make_levels.py says it takes a few minutes, but the README says about 20
   minutes, as long as the search of 21/12 took. The docstring also says processors where it means
   processes (`WORKERS`).
-- pyflakes finds two names that are never used: the local variable `u` in `App.draw_static()` in
-  pgslideout.py, and `sys`, which test_pgslideout.py imports. Decide whether to take them out.
 
 ## pgslidetiles
 
@@ -288,5 +279,3 @@
   would take much longer.
 - The 4 by 4 levels in levels.txt were made once with SEED 0; a run again gives the same file.
 - R restarts the level at once, also in the middle of a level, and the moves made so far are lost.
-- pyflakes finds that test_pgslidetiles.py imports `make_route` but never uses it. Decide whether
-  to take it out.

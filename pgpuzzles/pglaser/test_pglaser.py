@@ -264,6 +264,15 @@ class TestWindow(unittest.TestCase):
         press(app, "e")
         self.assertNotIn("stars", app.progress)
 
+    def test_shift_before_e_keeps_the_question(self):
+        app = make_app(self)
+        app.progress["stars"] = {"1": 2}
+        press(app, "e")
+        press(app, "Shift_L")
+        self.assertIn("Press E again", app.message)
+        press(app, "E")
+        self.assertNotIn("stars", app.progress)
+
     def test_letter_of_a_laser_leaves_its_dot_free(self):
         app = make_app(self)
         app.letters = True

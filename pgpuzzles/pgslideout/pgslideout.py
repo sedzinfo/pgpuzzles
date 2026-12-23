@@ -785,7 +785,7 @@ class App:
 
     def draw_static(self):
         """Draws what changes only with the theme or the level: the board, the cards and the labels."""
-        c, k, f, s, u = self.canvas, self.colors, self.fonts, self.scale, self.u
+        c, k, f, s = self.canvas, self.colors, self.fonts, self.scale
         c.delete("all")
 
         # The board: a card with the grid on it, and a gap in its frame for the exit.

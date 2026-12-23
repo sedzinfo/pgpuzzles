@@ -6,7 +6,8 @@ Then it picks a board for every level and puts the levels in the order of their 
 SEED always gives the same levels.
 
 Run it with `nice -n 10 python -m pgpuzzles.pgminefield.make_levels` in the top folder of the
-repository. It uses WORKERS processes and takes a few minutes.
+repository. On Windows, run `python -m pgpuzzles.pgminefield.make_levels`, without
+`nice -n 10`. It uses WORKERS processes and takes a few minutes.
 """
 
 import os

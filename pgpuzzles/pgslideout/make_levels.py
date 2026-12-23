@@ -5,7 +5,8 @@ a board, found by an exact search, do not fall. Then it picks a board for every 
 level is at least as hard as the one before. The same SEED always gives the same levels.
 
 Run it with `nice -n 10 python -m pgpuzzles.pgslideout.make_levels` in the top folder of the
-repository. It uses WORKERS processors and takes a few minutes.
+repository. On Windows, run `python -m pgpuzzles.pgslideout.make_levels`, without
+`nice -n 10`. It uses WORKERS processes and takes about 20 minutes.
 """
 
 import math
@@ -257,7 +258,8 @@ def pick_levels(candidates):
 def write_levels(levels):
     """Writes the levels to levels.txt."""
     lines = [f"{level.fewest} {level.visited} {level.text}" for level in levels]
-    LEVELS_FILE.write_text(HEADER + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    with LEVELS_FILE.open("w", encoding="utf-8", newline="\n") as file:
+        file.write(HEADER + "\n" + "\n".join(lines) + "\n")
 
 
 def main():

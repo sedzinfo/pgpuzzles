@@ -90,6 +90,8 @@ read them. [make_levels.py](make_levels.py) makes this file in about two minutes
 nice -n 10 python -m pgpuzzles.pgminefield.make_levels
 ```
 
+On Windows, `nice` does not exist: run `python -m pgpuzzles.pgminefield.make_levels` without it.
+
 For each level it deals 40 random boards of the size and density the level aims for, with a
 fixed `SEED`. A board that the solver can't clear is mended: a mine moves to another cell, and
 the move stays if fewer safe cells are left closed. `MENDS` sets how often it tries. Then it picks

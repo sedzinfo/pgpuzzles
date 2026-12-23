@@ -4,7 +4,6 @@
 import json
 import math
 import random
-import sys
 import tempfile
 import time
 import tkinter as tk

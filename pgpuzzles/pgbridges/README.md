@@ -80,6 +80,8 @@ read them. [make_levels.py](make_levels.py) makes this file in 6 to 9 minutes, w
 nice -n 10 python -m pgpuzzles.pgbridges.make_levels
 ```
 
+On Windows, `nice` does not exist: run `python -m pgpuzzles.pgbridges.make_levels` without it.
+
 For each level it grows 1,500 random boards of the size that the level aims for. A board starts as a
 tree: new islands are put some cells away from an old one along a straight line, joined by a bridge,
 single or double. Then bridges are added between islands that see each other. The numbers of the
