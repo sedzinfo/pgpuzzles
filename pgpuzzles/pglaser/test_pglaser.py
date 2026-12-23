@@ -500,9 +500,11 @@ class TestTargets(unittest.TestCase):
                             t0, t1, t2, t3 = c.bbox(text)
                             apart = t2 <= left or t0 >= right or t3 <= top or t1 >= bottom
                             self.assertTrue(apart, label)
-                        # Nothing but the target and the beam is under it.
+                        # Nothing but the target and the beam is under it. Tk's boxes already have a pixel
+                        # of slack, and find_overlapping counts boxes that only touch, as the letter's does
+                        # with Windows fonts: so only an overlap of more than that pixel counts.
                         others = [
-                            item for item in c.find_overlapping(left, top, right, bottom)
+                            item for item in c.find_overlapping(left + 1, top + 1, right - 1, bottom - 1)
                             if "board" in c.gettags(item) and c.type(item) in ("text", "polygon")
                         ]
                         self.assertFalse(others, label)
