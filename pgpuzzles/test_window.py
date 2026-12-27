@@ -252,6 +252,14 @@ class TestWindow(WindowTestCase):
         self.assertTrue(app.handle_key("escape"))
         self.assertFalse(top.winfo_exists())
 
+    def test_closing_the_window_cancels_what_is_planned(self):
+        apps = [StandInApp(tk.Toplevel(self.root)) for _ in range(2)]
+        planned = {app.root.after(60000, app.draw) for app in apps}
+        for app in apps:
+            app.handle_key("escape")
+        left = self.root.tk.splitlist(self.root.tk.call("after", "info"))
+        self.assertEqual(planned & set(left), set())
+
 
 class TestSmokeTest(unittest.TestCase):
     def setUp(self):

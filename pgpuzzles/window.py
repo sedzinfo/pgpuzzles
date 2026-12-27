@@ -143,6 +143,19 @@ class Window:
             root, width=self.width, height=self.height, highlightthickness=0, borderwidth=0
         )
         self.canvas.pack()
+        self.canvas.bind("<Destroy>", lambda event: self.cancel_timers())
+
+    def cancel_timers(self):
+        """Cancels everything planned with after(), such as the next frame of an animation.
+
+        It runs when the window closes. Tk keeps the timers of a closed window, and prints "invalid command
+        name" when their time comes, if the process still runs then, as it does in the tests. It cancels
+        every timer of its Tk: each game, and the launcher, has a process of its own with one window.
+        """
+        tk_app = self.root.tk
+        for timer in tk_app.splitlist(tk_app.call("after", "info")):
+            # Not after_cancel(): it also deletes the function, and the window that made it can't close then.
+            tk_app.call("after", "cancel", timer)
 
     def get_design_size(self, board_width, board_height):
         """Returns the design width and height of a window with the side column left of the board card."""

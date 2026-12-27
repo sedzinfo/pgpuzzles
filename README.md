@@ -41,6 +41,8 @@ tkinter on Windows and macOS. On Linux, install tkinter with your package manage
 
 ### 2. Install pgpuzzles
 
+On macOS, write `pip3` instead of `pip` in these commands.
+
 From GitHub:
 
 ```
