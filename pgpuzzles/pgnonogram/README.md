@@ -17,15 +17,10 @@ A hint costs a star, and so does it when it has to set a wrong cell right.
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pgnonogram
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pgnonogram` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pgnonogram`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -57,20 +52,11 @@ decides it. If you have a cell that is wrong, H sets that one right first.
 A level starts with three stars. Each hint takes one out. The last star always stays. Mistakes
 cost nothing, so a level can be cleared again and again without losing a star: only hints count.
 
-The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
-Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
-
 The game saves where you are in the file `.nonogram.json` in your home folder: the level, the
 grid of every level that you left before it was cleared, your best stars and the theme. The next
 time you start it, you go on from there. R starts the level again from an empty grid. A level that
 you clear starts again when you go back to it, to play it for more stars. To start again from
 level 1 without your stars and your grids, press E twice; the theme stays.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pgnonogram` starts this game
-without the launcher.
 
 ## Screenshots
 
@@ -79,7 +65,7 @@ without the launcher.
 ## Development
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
-a window:
+a window. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pgnonogram.test_pgnonogram
@@ -108,7 +94,3 @@ players.
 The tests check every level: logic solves it, a second search that doesn't use the line solver
 finds exactly one solution, the numbers match the picture, the difficulty never falls from one
 level to the next, and the hints lead to the end.
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).

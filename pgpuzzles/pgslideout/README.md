@@ -15,15 +15,10 @@ and the last needs 47, and two things make them trickier:
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pgslideout
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pgslideout` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pgslideout`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -47,20 +42,11 @@ possible, one more at 1.6 times, and one for each hint. The last star always sta
 after the slash is how many moves you can make before the next star goes out. Moves that you take
 back still count.
 
-The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
-Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
-
 The game saves where you are in the file `.slideout.json` in your home folder: the level, the
 blocks of every level that you left before it was cleared, your best stars and the theme. The next
 time you start it, you go on from there. R starts the level again from its first blocks. A level that
 you clear starts again when you go back to it, to play it for more stars. To start again from level 1
 without your stars and your boards, press E twice; the theme stays.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pgslideout` starts this game
-without the launcher.
 
 ## Screenshots
 
@@ -69,7 +55,7 @@ without the launcher.
 ## Development
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
-a window:
+a window. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pgslideout.test_pgslideout
@@ -107,7 +93,3 @@ levels with the same fewest moves, the number of positions the search found befo
 exit (the second number in each line of levels.txt). Nothing is estimated and nothing is tested
 with players. The hardest level has 47 moves, on a 7 × 7 board: that is what this search found,
 not the most there can be.
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).

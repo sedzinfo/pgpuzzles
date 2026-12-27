@@ -18,15 +18,10 @@ solution, and five things make them trickier, one at a time:
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pglaser
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pglaser` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pglaser`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -52,21 +47,12 @@ While a mirror turns, the beams stay as they were; they move to their new places
 light up, when the turn ends. A target that a beam of the wrong color reaches stays dark and shows a
 cross in the color of that beam.
 
-The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
-Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
-
 The game saves where you are in the file `.laser.json` in your home folder: the level, the
 mirrors of every level that you left before it was cleared, your best stars, the theme and the
 letters. The next time you start it, you go on from there. R starts the level again from its first
 mirrors. A level that you clear starts again when you go back to it, to play it for more stars.
 To start again from level 1 without your stars and your boards, press E twice; the theme and the
 letters stay.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pglaser` starts this game
-without the launcher.
 
 ## Screenshots
 
@@ -75,7 +61,7 @@ without the launcher.
 ## Development
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
-a window:
+a window. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pglaser.test_pglaser
@@ -106,7 +92,3 @@ clears the board, and a mirror that no beam reaches counts twice, so a level wit
 no useless mirror. The fewest clicks are exact: they are the mirrors that are not turned as in
 that one solution. The difficulty is the number of settings the solver tries. It is a measure of
 the board, not of what a player finds hard: it is an estimate until it is checked by playing.
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).

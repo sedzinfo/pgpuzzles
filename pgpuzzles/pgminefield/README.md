@@ -17,15 +17,10 @@ need two numbers together, then groups of numbers, and a few the count of mines 
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pgminefield
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pgminefield` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pgminefield`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -61,19 +56,10 @@ message under the grid says how many numbers it takes. Asking again about the sa
 second, and one for each hint. The last star always stays. Flags never cost a star. The number
 under MINES LEFT is the mines minus your flags and the mines you hit.
 
-The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
-Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
-
 The game saves where you are in the file `.minefield.json` in your home folder: every unfinished
 level with its cells as you left them (a cleared level starts fresh), your best stars and the theme.
 The next time you start it, you go on from there. To start again from level 1 without your stars and
 your boards, press E twice; the theme stays.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pgminefield` starts this game
-without the launcher.
 
 ## Screenshots
 
@@ -82,7 +68,7 @@ without the launcher.
 ## Development
 
 The rules and the solver are in the `Game` and `Solver` classes and the window in `App`, so the
-rules can be tested without a window:
+rules can be tested without a window. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pgminefield.test_pgminefield
@@ -117,7 +103,3 @@ A group that has too many ways to place the mines (`MOST_NODES`) is left alone, 
 never a level. The difficulty of a board is the sum of the costs of its deductions (`COSTS`: 1, 3,
 8 and 15). The second number of a level is how many of its deductions need several numbers at once.
 This is an estimate, not something measured with players.
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).

@@ -16,8 +16,9 @@
 # a Python environment of its own in the temp folder (%TEMP%\pgpuzzles-build), with its cache and
 # work files, so the Python you play with stays as it is and the next build is quicker. Close
 # Puzzles.exe before you build it again. PyInstaller builds for the system it runs on: on Linux it
-# makes a program for Linux, Puzzles. Exits 1 when the build or a smoke test fails. The build
-# workflow (.github/workflows/build-exe.yml) runs it with -CompileBootloader -SmokeTest.
+# makes a program for Linux, Puzzles. Exits 1 when the build or a smoke test fails. Started from
+# Explorer (right-click, Run with PowerShell), it waits for Enter before its window closes. The
+# build workflow (.github/workflows/build-exe.yml) runs it with -CompileBootloader -SmokeTest.
 
 [CmdletBinding()]
 param(
@@ -82,6 +83,31 @@ function Invoke-Program([string]$what, [string]$program, [string[]]$arguments) {
   $PSNativeCommandUseErrorActionPreference = $false
   & $program @arguments
   if ($LASTEXITCODE -ne 0) { throw "$what failed (exit code $LASTEXITCODE)" }
+}
+
+# whether the script at this path has a window of its own, which closes as soon as the script
+# ends: Explorer started PowerShell to run it (Run with PowerShell). Not in a PowerShell or cmd
+# window, nor when another program runs it, such as the build workflow: then another program
+# started PowerShell, or its command line does not name this script. As Test-OwnWindow in
+# shell_scripts
+function Test-OwnWindow([string]$path) {
+  if ($env:OS -ne 'Windows_NT' -or -not $path) { return $false }
+  $line = [Environment]::CommandLine
+  if ($line.IndexOf($path, [StringComparison]::OrdinalIgnoreCase) -lt 0) { return $false }
+  # with -NoExit the window stays open anyway, and with -NonInteractive nothing can be asked
+  if ($line -match '\s[-/]no(e|ni)') { return $false }
+  $parent = (Get-CimInstance Win32_Process -Filter "ProcessId = $PID").ParentProcessId
+  return (Get-Process -Id $parent -ErrorAction SilentlyContinue).ProcessName -eq 'explorer'
+}
+
+# started from Explorer, the script waits for Enter before its window closes, so that what it did
+# can be read, however it ended, as the scripts of shell_scripts do. The wait runs when PowerShell
+# exits, after the script
+if (Test-OwnWindow $PSCommandPath) {
+  $null = Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action {
+    Write-Host ''
+    $null = Read-Host 'Press Enter to close this window'
+  }
 }
 
 $started = Get-Date

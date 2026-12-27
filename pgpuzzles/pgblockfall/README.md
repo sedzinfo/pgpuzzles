@@ -8,15 +8,10 @@ up and the shapes fall faster. The game ends when the stack reaches the top.
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pgblockfall
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pgblockfall` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pgblockfall`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -40,15 +35,7 @@ piece. The 15 come back each time the piece falls to a lower row than before. A 
 
 The game keeps your best score, which shows under the score, the theme and the landing guide
 (G) in the file `.blockfall.json` in your home folder, and reads them at the next start. Delete the
-file to forget them. Without a file the landing guide is off, and the game starts in the theme
-Windows uses for apps, and in the dark theme on other systems. Press T, or click the Dark mode
-switch, to change it. The window sizes itself to the screen.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pgblockfall` starts this game
-without the launcher.
+file to forget them. Without a file the landing guide is off.
 
 ## Screenshots
 
@@ -58,12 +45,8 @@ without the launcher.
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
 a window. The `Game` is given the time in milliseconds (`update(now)`), so the lock delay is
-tested without waiting:
+tested without waiting. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pgblockfall.test_pgblockfall
 ```
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).

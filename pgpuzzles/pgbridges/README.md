@@ -12,15 +12,10 @@ There are 100 levels, each at least as hard as the one before. The boards grow f
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pgbridges
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pgbridges` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pgbridges`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -48,19 +43,10 @@ back still count: a mistake costs the moves that it takes to put right. The fewe
 bridges of the solution. The number after the slash is how many moves you can make before the next
 star goes out. Asking for a hint again in the same position is free.
 
-The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
-Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
-
 The game saves where you are in the file `.bridges.json` in your home folder: the level, the bridges
 of each level as you left them, your best stars and the theme. The next time you start it, you go on
 from there. A level that you clear starts again the next time. To start again from level 1 without
 your stars and bridges, press E twice; the theme stays.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pgbridges` starts this game
-without the launcher.
 
 ## Screenshots
 
@@ -69,7 +55,7 @@ without the launcher.
 ## Development
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
-a window:
+a window. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pgbridges.test_pgbridges
@@ -102,7 +88,3 @@ is an estimate, not something measured with players.
 For each level, `pick_boards()` takes the board closest to the difficulty the level aims for, among
 those that are not easier than the level before. `HARDEST` sets the aim of the last level.
 Boards with few double bridges are the hardest ones.
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).

@@ -15,15 +15,10 @@ and three things make them trickier:
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pgliquidsort
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pgliquidsort` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pgliquidsort`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -47,21 +42,12 @@ possible, one more at 1.6 times, and one for each hint. The last star always sta
 after the slash is how many pours you can make before the next star goes out. Pours that you take
 back still count.
 
-The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
-Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
-
 The game saves where you are in the file `.liquidsort.json` in your home folder: the level, the
 tubes of every level that you left before it was cleared, your best stars, the theme and the
 letters. The next time you start it, you go on from there. R starts the level again from its
 first tubes. A level that you clear starts again when you go back to it, to play it for more stars.
 To start again from level 1 without your stars and your boards, press E twice; the theme and the
 letters stay.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pgliquidsort` starts this game
-without the launcher.
 
 ## Screenshots
 
@@ -70,7 +56,7 @@ without the launcher.
 ## Development
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
-a window:
+a window. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pgliquidsort.test_pgliquidsort
@@ -96,7 +82,3 @@ players.
 
 `solve()` is an A* search. It finds the hints while you play, and the fewest pours possible for
 each level, which set the limits for the stars.
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).

@@ -47,6 +47,12 @@ From GitHub:
 pip install git+https://github.com/sedzinfo/pgpuzzles
 ```
 
+This needs [Git](https://git-scm.com/downloads). Without Git, install the zip of the `main` branch:
+
+```
+pip install https://github.com/sedzinfo/pgpuzzles/archive/refs/heads/main.zip
+```
+
 On Ubuntu, and on other Linux systems where pip stops with `externally-managed-environment`, install
 it with pipx instead, and then open a new terminal:
 
@@ -77,17 +83,20 @@ pgpuzzles
 
 Click a game, or choose one with the arrow keys and press Enter: it opens in a window of its own. The
 launcher stays open and shows how far you are in each game: the level and the stars, or the best
-score of Blockfall. T changes the theme and Esc closes it.
+score of Blockfall. Esc closes it.
 
 Each game also starts on its own, by the name of its folder, such as `pgbridges` or `pgliquidsort`.
 
-In a clone that is not installed, run the same in the top folder with `python -m`, or with
-`python3 -m` on Linux:
+In a clone that is not installed, run the same in the top folder with `python -m`. On Linux and
+macOS, write `python3` instead of `python`, here and in the READMEs of the games:
 
 ```
 python -m pgpuzzles
 python -m pgpuzzles.pgbridges
 ```
+
+The launcher and the games start in the theme Windows uses for apps, and in the dark theme on other
+systems. Press T, or click the Dark mode switch, to change it: each of them remembers its own.
 
 ## Windows executable
 
@@ -129,6 +138,9 @@ To build it yourself on Windows, run [build_exe.ps1](build_exe.ps1) in PowerShel
 
 If PowerShell says that running scripts is disabled, run
 `powershell -ExecutionPolicy Bypass -File .\build_exe.ps1` instead, with the same switches after it.
+
+You can also right-click the file in Explorer and choose Run with PowerShell, if running scripts is
+allowed. Its window then waits for Enter before it closes, so that you can read what the script did.
 
 It needs Python 3.9 or newer, as under Installation, and the internet the first time. It installs
 PyInstaller in a Python environment of its own in your temp folder, so your Python stays as it is,

@@ -13,15 +13,10 @@ and the arrows turn more.
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pgarrowuntangle
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pgarrowuntangle` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pgarrowuntangle`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -39,15 +34,6 @@ The game keeps the level you reached and the theme in the file `.arrowuntangle.j
 folder, and goes on from that level the next time (with all three lives; R restarts a level, and
 a level always has the same arrows). Delete the file to start again from level 1.
 
-The first time, the game starts in the theme Windows uses for apps, and in the dark theme on other
-systems. Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pgarrowuntangle` starts this game
-without the launcher.
-
 ## Screenshots
 
 <img src="../../screenshots/pgarrowuntangle-dark.png" alt="Arrow Untangle in the dark theme" width="49%"> <img src="../../screenshots/pgarrowuntangle-light.png" alt="Arrow Untangle in the light theme, with a blocked arrow in red and a hint in orange" width="49%">
@@ -55,7 +41,7 @@ without the launcher.
 ## Development
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
-a window:
+a window. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pgarrowuntangle.test_pgarrowuntangle
@@ -83,7 +69,3 @@ of arrows that leave later, and that makes the tangle. `get_board_settings()` se
 tangle is: how many arrows can leave at a time, how many cells in front of a head stay empty,
 how often arrows turn and how many tries each arrow gets. `fill_gaps()` then grows the tails of
 arrows into empty cells, where every arrow can still leave.
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).

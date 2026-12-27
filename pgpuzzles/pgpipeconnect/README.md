@@ -11,15 +11,10 @@ one before. Every level has exactly one solution, which you can find by thinking
 
 ## Usage
 
-The game needs only Python 3 with tkinter, which comes with Python on Windows and macOS.
-On Linux, install it with your package manager, such as `sudo apt install python3-tk`.
-
-```
-python -m pgpuzzles.pgpipeconnect
-```
-
-Run it in the top folder of the repository, or start the game from the launcher of pgpuzzles,
-`python -m pgpuzzles`. Once pgpuzzles is installed, `pgpipeconnect` starts it from any folder.
+Start the game from the launcher of pgpuzzles, or on its own with `pgpipeconnect`. The
+main README says how to [install the games](../../README.md#installation), how to
+[start them without installing](../../README.md#usage) and how to get the
+[executable for Windows](../../README.md#windows-executable).
 
 | Key | Action |
 |---|---|
@@ -43,18 +38,9 @@ more at 2.5 moves, and one for each color that H draws. The last star always sta
 after the slash is how many moves you can make before the next star goes out. Changing the same
 pipe several times in a row is one move. Moves that you take back still count.
 
-The game starts in the theme Windows uses for apps, and in the dark theme on other systems.
-Press T, or click the Dark mode switch, to change it. The window sizes itself to the screen.
-
 The game remembers the level, your best stars, the theme and the letters in the file
 `.pipeconnect.json` in your home folder. To start again from level 1 without your stars, press E
 twice; the theme and the letters stay.
-
-## Windows executable
-
-Puzzles.exe, the executable of pgpuzzles, holds all ten games and runs on Windows without Python:
-see [its README](../../README.md#windows-executable). `Puzzles.exe pgpipeconnect` starts this game
-without the launcher.
 
 ## Screenshots
 
@@ -63,7 +49,7 @@ without the launcher.
 ## Development
 
 The rules are in the `Game` class and the window in `App`, so the rules can be tested without
-a window:
+a window. In the top folder of the repository, run:
 
 ```
 python -m unittest pgpuzzles.pgpipeconnect.test_pgpipeconnect
@@ -90,7 +76,3 @@ time. This is an estimate, not something measured with players.
 
 A board that is solved in this way has only one solution, because every step was the only one
 possible. The tests check this again with a different method, which counts all solutions.
-
-## License
-
-GPL-3: see [LICENSE](../../LICENSE).
