@@ -178,6 +178,18 @@ class TestWindow(WindowTestCase):
         self.assertEqual(int(big.fonts["body"].cget("size")), -big.scale(40))
         self.assertEqual(big.fonts["body"].cget("weight"), "bold")
 
+    def test_the_text_scaling_is_set_before_the_fonts_are_made(self):
+        steps = []
+
+        class Steps(StandInApp):
+            def make_fonts(self):
+                steps.append("fonts")
+                super().make_fonts()
+
+        with mock.patch.object(window, "set_text_scaling", lambda root, family: steps.append((root, family))):
+            app = Steps(self.root, self.path)
+        self.assertEqual(steps, [(self.root, app.family), "fonts"])
+
     def test_the_theme_colors_the_window_and_its_title_bar(self):
         dark = []
         with mock.patch.object(window, "set_title_bar", lambda root, flag: dark.append(flag)):

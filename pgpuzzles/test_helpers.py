@@ -15,7 +15,7 @@ from unittest import mock
 from pgpuzzles import helpers
 from pgpuzzles.helpers import (
     create_round_rect, create_star, ease, enable_dpi_awareness, get_key, get_monitor, get_system_theme,
-    get_text_color, load_progress, mix_color, pick_font_family, set_title_bar,
+    get_text_color, load_progress, mix_color, pick_font_family, set_text_scaling, set_title_bar,
 )
 
 
@@ -226,6 +226,59 @@ class TestShapes(unittest.TestCase):
             self.assertEqual(pick_font_family(self.root), "Ubuntu")
         with mock.patch.object(helpers.tkfont, "families", return_value=("Other",)):
             self.assertEqual(pick_font_family(self.root), "Helvetica")
+
+    def test_text_is_as_large_as_its_font_says_after_the_text_scaling_is_set(self):
+        family = pick_font_family(self.root)
+        set_text_scaling(self.root, family)
+        text = "Turn the mirrors to light every target."
+        drawn = helpers.tkfont.Font(root=self.root, family=family, size=-60, weight="bold").measure(text)
+        exact = self.root.tk.call("font", "measure", f"-*-{family}-bold-r-normal--60-*-*-*-*-*-*-*", text)
+        self.assertAlmostEqual(drawn / exact, 1, delta=0.02)
+
+
+class LinuxTk:
+    """The parts of Tk on Linux that set_text_scaling() uses, with the resolutions of desktop and screen.
+
+    With keeps_pixels=True it leaves a font size in pixels as it is, as the Tk of Ubuntu 24.04 does.
+    """
+
+    def __init__(self, desktop, screen=96, keeps_pixels=False):
+        self.desktop = desktop
+        self.scaling = screen / 72
+        self.keeps_pixels = keeps_pixels
+
+    def call(self, *words):
+        if words == ("tk", "windowingsystem"):
+            return "x11"
+        if words[:2] == ("tk", "scaling"):
+            if len(words) == 3:
+                self.scaling = words[2]
+            return self.scaling
+        font, text = words[2:]
+        in_old_notation = isinstance(font, str)
+        points = 100 / self.scaling
+        pixels = 100 if in_old_notation or self.keeps_pixels else points * self.desktop / 72
+        return round(len(text) * pixels / 2)
+
+
+class TestTextScaling(unittest.TestCase):
+    def test_tk_gets_the_resolution_of_the_desktop(self):
+        for desktop, screen in ((192, 96), (120, 96), (96, 96), (96, 109)):
+            tk_there = LinuxTk(desktop, screen)
+            set_text_scaling(SimpleNamespace(tk=tk_there), "Ubuntu")
+            self.assertAlmostEqual(tk_there.scaling, desktop / 72, delta=0.01, msg=(desktop, screen))
+
+    def test_a_tk_that_keeps_the_pixels_stays_as_it_is(self):
+        tk_there = LinuxTk(192, keeps_pixels=True)
+        set_text_scaling(SimpleNamespace(tk=tk_there), "Ubuntu")
+        self.assertAlmostEqual(tk_there.scaling, 96 / 72)
+
+    def test_windows_and_macos_are_left_alone(self):
+        for system in ("win32", "aqua"):
+            root = mock.Mock()
+            root.tk.call.return_value = system
+            set_text_scaling(root, "Segoe UI")
+            root.tk.call.assert_called_once_with("tk", "windowingsystem")
 
 
 class TestGetMonitor(unittest.TestCase):

@@ -15,7 +15,7 @@ import tkinter.font as tkfont
 
 from pgpuzzles.helpers import (
     create_round_rect, create_star, enable_dpi_awareness, get_monitor, get_system_theme, load_progress,
-    pick_font_family, set_title_bar,
+    pick_font_family, set_text_scaling, set_title_bar,
 )
 
 # The layout in pixels at 100% size that all the games share: the space around the window, between
@@ -131,6 +131,7 @@ class Window:
         )
         self.u = max(0.6, min(largest, max(dpi, self.SCREEN_SHARE * screen_height / design_height)))
         self.family = pick_font_family(root)
+        set_text_scaling(root, self.family)
         self.make_layout()
         self.make_fonts()
         root.title(self.TITLE)

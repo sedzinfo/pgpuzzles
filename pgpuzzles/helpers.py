@@ -53,6 +53,23 @@ def pick_font_family(root):
     return "Helvetica"
 
 
+def set_text_scaling(root, family):
+    """Makes text as large as its font size in pixels says, on a Linux desktop that enlarges text too.
+
+    There most versions of Tk turn the pixels into points with the resolution of the screen, and the font
+    library turns the points back into pixels with the resolution that the desktop asks for. On a screen
+    set to 125% or 200% that can be twice as high, and the text is twice too large for its window. The
+    font library leaves the size alone in a font name in the old notation of X, which starts with a dash.
+    So this measures the same text both ways, and gives Tk the resolution that makes the two equal.
+    """
+    if root.tk.call("tk", "windowingsystem") != "x11":
+        return
+    text = "The quick brown fox jumps over the lazy dog"
+    asked = root.tk.call("font", "measure", f"-*-{family}-bold-r-normal--100-*-*-*-*-*-*-*", text)
+    drawn = root.tk.call("font", "measure", (family, -100, "bold"), text)
+    root.tk.call("tk", "scaling", root.tk.call("tk", "scaling") * drawn / asked)
+
+
 def get_system_theme():
     """Returns "light" or "dark", as Windows is set for apps, and "dark" elsewhere."""
     if sys.platform == "win32":

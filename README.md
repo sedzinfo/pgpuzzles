@@ -47,6 +47,15 @@ From GitHub:
 pip install git+https://github.com/sedzinfo/pgpuzzles
 ```
 
+On Ubuntu, and on other Linux systems where pip stops with `externally-managed-environment`, install
+it with pipx instead, and then open a new terminal:
+
+```
+sudo apt install git pipx python3-tk
+pipx install git+https://github.com/sedzinfo/pgpuzzles
+pipx ensurepath
+```
+
 Or from a clone of the repository, in its top folder:
 
 ```
@@ -55,8 +64,8 @@ cd pgpuzzles
 pip install -e .
 ```
 
-A clone also runs without installing: start the games with `python -m` in its top folder, as under
-Usage.
+A clone also runs without installing, and so without pip: start the games with `python -m` in its top
+folder, as under Usage.
 
 ## Usage
 
@@ -72,7 +81,8 @@ score of Blockfall. T changes the theme and Esc closes it.
 
 Each game also starts on its own, by the name of its folder, such as `pgbridges` or `pgliquidsort`.
 
-In a clone that is not installed, run the same in the top folder with `python -m`:
+In a clone that is not installed, run the same in the top folder with `python -m`, or with
+`python3 -m` on Linux:
 
 ```
 python -m pgpuzzles
