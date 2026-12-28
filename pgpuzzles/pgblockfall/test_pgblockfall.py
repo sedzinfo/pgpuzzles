@@ -245,20 +245,13 @@ class TestWindow(unittest.TestCase):
         self.path = Path(self.folder.name) / "blockfall.json"
 
     def make_app(self, progress_file="file"):
-        app = App(self.root, self.path if progress_file == "file" else progress_file)
-        self.addCleanup(self.close, app)
-        return app
+        return App(self.root, self.path if progress_file == "file" else progress_file)
 
     def destroy_root(self):
         try:
             self.root.destroy()
         except tk.TclError:
             pass
-
-    def close(self, app):
-        for timer in (app.after_id, app.lock_id, app.flash_id):
-            if timer is not None:
-                self.root.after_cancel(timer)
 
     def press(self, app, key):
         app.on_key(SimpleNamespace(keysym=key, keycode=0))
@@ -287,7 +280,6 @@ class TestWindow(unittest.TestCase):
 
     def test_the_best_is_written_when_the_game_ends_not_at_every_point(self):
         app = App(self.root, self.path)
-        self.addCleanup(self.close, app)
         writes = []
         app.remember = lambda **values: writes.append(values)
         for _ in range(5):
